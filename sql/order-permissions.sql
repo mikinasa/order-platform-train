@@ -19,7 +19,16 @@ VALUES
 ('order_order_pay', 'order_order_menu', '模拟支付', NULL, NULL, 0, 2, 'order:order:pay', '0', 3.00, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),
 ('order_order_cancel', 'order_order_menu', '取消订单', NULL, NULL, 0, 2, 'order:order:cancel', '0', 4.00, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),
 ('order_order_flash', 'order_order_menu', '抢购下单', NULL, NULL, 0, 2, 'order:order:flash', '0', 5.00, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),
-('order_order_dlq_retry', 'order_order_menu', '死信重投', NULL, NULL, 0, 2, 'order:order:dlqRetry', '0', 6.00, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1');
+('order_order_dlq_retry', 'order_order_menu', '死信重投', NULL, NULL, 0, 2, 'order:order:dlqRetry', '0', 6.00, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),('order_order_ship', 'order_order_menu', '订单发货', NULL, NULL, 0, 2, 'order:order:ship', '0', 7.00, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),
+('order_order_complete', 'order_order_menu', '订单完成', NULL, NULL, 0, 2, 'order:order:complete', '0', 8.00, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),
+('order_order_export', 'order_order_menu', '导出订单CSV', NULL, NULL, 0, 2, 'order:order:export', '0', 9.00, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),
+('order_order_traces', 'order_order_menu', '状态轨迹', NULL, NULL, 0, 2, 'order:order:traces', '0', 10.00, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),
+('order_product_cache_stats', 'order_product_menu', '缓存命中率', NULL, NULL, 0, 2, 'order:product:cacheStats', '0', 11.00, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),
+('order_stock_menu', 'order_root', '库存流水', '/order/OrdStockLogList', 'order/OrdStockLogList', 1, 1, 'order:stock:list', '0', 3.00, 'ant-design:database-outlined', 1, 0, '库存扣减与回滚流水', 'admin', NOW(), 0, 0, '1'),
+('order_reconcile_menu', 'order_root', '对账记录', '/order/OrdReconcileList', 'order/OrdReconcileList', 1, 1, 'order:reconcile:list', '0', 4.00, 'ant-design:reconciliation-outlined', 1, 0, '订单与库存流水金额对账', 'admin', NOW(), 0, 0, '1'),
+('order_message_menu', 'order_root', '消息运维', '/order/OrdMessageList', 'order/OrdMessageList', 1, 1, 'order:message:list', '0', 5.00, 'ant-design:message-outlined', 1, 0, '本地消息表与死信重投', 'admin', NOW(), 0, 0, '1'),
+('order_message_retry', 'order_message_menu', '单条消息重投', NULL, NULL, 0, 2, 'order:message:retry', '0', 12.00, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1');
+
 
 -- 授权给 JeecgBoot 管理员角色（admin 账号默认拥有全部权限，此处便于其他角色分配）
 INSERT IGNORE INTO `sys_role_permission` (`id`, `role_id`, `permission_id`, `operate_date`)

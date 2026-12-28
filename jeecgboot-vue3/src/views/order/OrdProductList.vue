@@ -1,9 +1,14 @@
 <template>
   <div class="p-4">
+    <a-alert v-if="cacheStats" type="info" show-icon class="mb-3"
+      :message="`Redis 商品详情缓存：命中 ${cacheStats.hitCount} 次 / 未命中 ${cacheStats.missCount} 次 / 命中率 ${cacheStats.hitRate}%`" />
     <BasicTable @register="registerTable">
       <template #tableTitle>
         <a-button type="primary" preIcon="ant-design:plus-outlined" v-auth="'order:product:add'" @click="handleAdd">
           新增商品
+        </a-button>
+        <a-button class="ml-2" preIcon="ant-design:reload-outlined" v-auth="'order:product:cacheStats'" @click="loadCacheStats">
+          刷新缓存统计
         </a-button>
       </template>
       <template #price="{ text }">
@@ -41,6 +46,9 @@
         <a-form-item label="可售库存" name="stock">
           <a-input-number v-model:value="formState.stock" :min="0" :precision="0" style="width: 100%" />
         </a-form-item>
+        <a-form-item label="低库存预警阈值" name="warningStock">
+          <a-input-number v-model:value="formState.warningStock" :min="0" :precision="0" style="width: 100%" />
+        </a-form-item>
         <a-form-item label="状态" name="status">
           <a-select v-model:value="formState.status">
             <a-select-option :value="1">上架</a-select-option>
@@ -53,7 +61,7 @@
 </template>
 
 <script lang="ts" name="order-OrdProductList" setup>
-  import { reactive, ref } from 'vue';
+  import { onMounted, reactive, ref } from 'vue';
   import { BasicTable, TableAction, type BasicColumn, type FormSchema } from '/@/components/Table';
   import { useListPage } from '/@/hooks/system/useListPage';
   import { useMessage } from '/@/hooks/web/useMessage';
@@ -61,6 +69,7 @@
     addProduct,
     deleteProduct,
     editProduct,
+    getProductCacheStats,
     getProductList,
     type OrdProduct,
   } from './order.api';
@@ -73,6 +82,7 @@
     { title: '类目', dataIndex: 'category', width: 100 },
     { title: '单价', dataIndex: 'price', width: 110, slots: { customRender: 'price' } },
     { title: '可售库存', dataIndex: 'stock', width: 100 },
+    { title: '预警阈值', dataIndex: 'warningStock', width: 100 },
     { title: '状态', dataIndex: 'status', width: 90, slots: { customRender: 'status' } },
     { title: '创建时间', dataIndex: 'createTime', width: 170 },
   ];
@@ -104,6 +114,12 @@
   });
   const [registerTable, { reload }] = tableContext;
 
+  const cacheStats = ref<{ hitCount: number; missCount: number; hitRate: number } | null>(null);
+  async function loadCacheStats() {
+    try { cacheStats.value = await getProductCacheStats(); } catch { cacheStats.value = null; }
+  }
+  onMounted(loadCacheStats);
+
   const modalVisible = ref(false);
   const modalTitle = ref('新增商品');
   const submitting = ref(false);
@@ -117,6 +133,7 @@
     category: '',
     price: 0,
     stock: 0,
+    warningStock: 10,
     status: 1,
   });
 
@@ -128,7 +145,7 @@
   };
 
   function resetForm() {
-    Object.assign(formState, { skuCode: '', name: '', category: '', price: 0, stock: 0, status: 1 });
+    Object.assign(formState, { skuCode: '', name: '', category: '', price: 0, stock: 0, warningStock: 10, status: 1 });
     currentId.value = undefined;
     currentVersion.value = undefined;
   }
@@ -146,6 +163,7 @@
       category: record.category,
       price: record.price,
       stock: record.stock,
+      warningStock: record.warningStock,
       status: record.status,
     });
     currentId.value = record.id;

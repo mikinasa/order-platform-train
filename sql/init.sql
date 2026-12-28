@@ -3083,7 +3083,16 @@ VALUES
 ('order_order_pay', 'order_order_menu', '模拟支付', NULL, NULL, 0, 2, 'order:order:pay', '0', 3.00, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),
 ('order_order_cancel', 'order_order_menu', '取消订单', NULL, NULL, 0, 2, 'order:order:cancel', '0', 4.00, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),
 ('order_order_flash', 'order_order_menu', '抢购下单', NULL, NULL, 0, 2, 'order:order:flash', '0', 5.00, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),
-('order_order_dlq_retry', 'order_order_menu', '死信重投', NULL, NULL, 0, 2, 'order:order:dlqRetry', '0', 6.00, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1');
+('order_order_dlq_retry', 'order_order_menu', '死信重投', NULL, NULL, 0, 2, 'order:order:dlqRetry', '0', 6.00, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),('order_order_ship', 'order_order_menu', '订单发货', NULL, NULL, 0, 2, 'order:order:ship', '0', 7.00, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),
+('order_order_complete', 'order_order_menu', '订单完成', NULL, NULL, 0, 2, 'order:order:complete', '0', 8.00, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),
+('order_order_export', 'order_order_menu', '导出订单CSV', NULL, NULL, 0, 2, 'order:order:export', '0', 9.00, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),
+('order_order_traces', 'order_order_menu', '状态轨迹', NULL, NULL, 0, 2, 'order:order:traces', '0', 10.00, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),
+('order_product_cache_stats', 'order_product_menu', '缓存命中率', NULL, NULL, 0, 2, 'order:product:cacheStats', '0', 11.00, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),
+('order_stock_menu', 'order_root', '库存流水', '/order/OrdStockLogList', 'order/OrdStockLogList', 1, 1, 'order:stock:list', '0', 3.00, 'ant-design:database-outlined', 1, 0, '库存扣减与回滚流水', 'admin', NOW(), 0, 0, '1'),
+('order_reconcile_menu', 'order_root', '对账记录', '/order/OrdReconcileList', 'order/OrdReconcileList', 1, 1, 'order:reconcile:list', '0', 4.00, 'ant-design:reconciliation-outlined', 1, 0, '订单与库存流水金额对账', 'admin', NOW(), 0, 0, '1'),
+('order_message_menu', 'order_root', '消息运维', '/order/OrdMessageList', 'order/OrdMessageList', 1, 1, 'order:message:list', '0', 5.00, 'ant-design:message-outlined', 1, 0, '本地消息表与死信重投', 'admin', NOW(), 0, 0, '1'),
+('order_message_retry', 'order_message_menu', '单条消息重投', NULL, NULL, 0, 2, 'order:message:retry', '0', 12.00, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1');
+
 
 -- 授权给 JeecgBoot 管理员角色（admin 账号默认拥有全部权限，此处便于其他角色分配）
 INSERT IGNORE INTO `sys_role_permission` (`id`, `role_id`, `permission_id`, `operate_date`)
@@ -3104,5 +3113,11 @@ INSERT INTO `sys_user_role` (`id`, `user_id`, `role_id`, `tenant_id`) VALUES ('s
 -- ---------- baseline jobs & extra grants ----------
 INSERT INTO `xxl_job_info` (`id`, `job_group`, `job_desc`, `add_time`, `update_time`, `author`, `alarm_email`, `schedule_type`, `schedule_conf`, `misfire_strategy`, `executor_route_strategy`, `executor_handler`, `executor_param`, `executor_block_strategy`, `executor_timeout`, `executor_fail_retry_count`, `glue_type`, `glue_source`, `glue_remark`, `glue_updatetime`, `child_jobid`, `trigger_status`, `trigger_last_time`, `trigger_next_time`) VALUES (101, 3, '超时未支付订单自动关单', NOW(), NOW(), 'admin', '', 'CRON', '0 0/5 * * * ?', 'DO_NOTHING', 'FIRST', 'closeTimeoutOrderJob', '30', 'SERIAL_EXECUTION', 0, 0, 'BEAN', '', '', NOW(), '', 1, 0, 0),
 (102, 3, '订单日终对账', NOW(), NOW(), 'admin', '', 'CRON', '0 0 2 * * ?', 'DO_NOTHING', 'FIRST', 'dailyReconcileJob', '', 'SERIAL_EXECUTION', 0, 0, 'BEAN', '', '', NOW(), '', 0, 0, 0),
-(103, 3, '本地消息表待发重投', NOW(), NOW(), 'admin', '', 'CRON', '0 0/2 * * * ?', 'DO_NOTHING', 'FIRST', 'retryPendingMessageJob', '20', 'SERIAL_EXECUTION', 0, 0, 'BEAN', '', '', NOW(), '', 1, 0, 0);
-INSERT INTO `sys_role_permission` (`id`, `role_id`, `permission_id`, `operate_date`) VALUES ('srp_os_pay', '2026122800000000002', 'order_order_pay', NOW()), ('srp_os_cancel', '2026122800000000002', 'order_order_cancel', NOW()), ('srp_os_flash', '2026122800000000002', 'order_order_flash', NOW()), ('srp_os_dlq_retry', '2026122800000000002', 'order_order_dlq_retry', NOW());
+(103, 3, '本地消息表待发重投', NOW(), NOW(), 'admin', '', 'CRON', '0 0/2 * * * ?', 'DO_NOTHING', 'FIRST', 'retryPendingMessageJob', '20', 'SERIAL_EXECUTION', 0, 0, 'BEAN', '', '', NOW(), '', 1, 0, 0),
+(104, 3, '低库存巡检告警', NOW(), NOW(), 'admin', '', 'CRON', '0 0/10 * * * ?', 'DO_NOTHING', 'FIRST', 'stockAlertJob', '10', 'SERIAL_EXECUTION', 0, 0, 'BEAN', '', '', NOW(), '', 0, 0, 0);
+INSERT INTO `sys_role_permission` (`id`, `role_id`, `permission_id`, `operate_date`) VALUES ('srp_os_pay', '2026122800000000002', 'order_order_pay', NOW()), ('srp_os_cancel', '2026122800000000002', 'order_order_cancel', NOW()), ('srp_os_flash', '2026122800000000002', 'order_order_flash', NOW()), ('srp_os_dlq_retry', '2026122800000000002', 'order_order_dlq_retry', NOW()),
+('srp_os_ship', '2026122800000000002', 'order_order_ship', NOW()),
+('srp_os_complete', '2026122800000000002', 'order_order_complete', NOW()),
+('srp_os_export', '2026122800000000002', 'order_order_export', NOW()),
+('srp_os_traces', '2026122800000000002', 'order_order_traces', NOW()),
+('srp_pm_cache_stats', '2026122800000000001', 'order_product_cache_stats', NOW());

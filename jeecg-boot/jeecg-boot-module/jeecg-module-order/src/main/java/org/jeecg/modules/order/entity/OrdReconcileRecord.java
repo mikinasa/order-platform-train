@@ -20,5 +20,8 @@ public class OrdReconcileRecord extends JeecgEntity {
     private Date bizDate;
     private Integer orderCount;
     private BigDecimal totalAmount;
+    private BigDecimal orderAmount;
+    private BigDecimal stockAmount;
+    private BigDecimal diffAmount;
     private String status;
 }

@@ -79,3 +79,63 @@
 - 在干净环境按文档重建数据库与中间件并完整演示「下单 → 抢购 → 支付 → 取消 → 超时关单 → 对账 → 死信重投」
 - 答辩按「为什么用这个中间件 / 如何保证一致性 / 出过什么故障怎么修 / 量化结果」回答
 - **验收**：演示一次通过；简历项目描述能说清个人负责模块、技术决策与量化成果
+
+## Day 3 · 迭代二：订单履约状态机与状态轨迹
+
+- 需求：补齐 `CREATED → PAID → SHIPPED → COMPLETED` 与取消链路，非法流转返回 409，每次状态变更记录操作人、traceId 与前后状态
+- 实现：`OrderStatus.canTransition()`、`OrdOrderServiceImpl.transitionStatus()` 写 `ord_order_status_log`、`/order/order/ship`、`/order/order/complete`、`/order/order/traces/{orderNo}`
+- 质量：单测覆盖全组合非法流转、并发重复支付、终态再取消
+- **验收**：支付 → 发货 → 完成全链路成功；重复支付返回 409；`ord_order_status_log` 至少 4 条且 `traceId` 与接口响应头一致
+
+## Day 4 · 迭代三：库存流水、低库存告警与预警阈值
+
+- 需求：库存每次扣减/回滚必须落 `ord_stock_log`；商品可配置 `warning_stock`；低库存商品巡检并写站内信告警
+- 实现：`GET /order/stock/log/list` 与前端库存流水页；xxl-job `stockAlertJob`（Redis SETNX 1 小时去重告警）；`ord_product.warning_stock`
+- **验收**：下单 → 取消后 `ord_stock_log` 出现 `ORDER_DEDUCT` 与 `ORDER_ROLLBACK` 且借贷平衡；触发 `stockAlertJob` 后 `sys_announcement` 出现「低库存预警」，1 小时内重复触发不刷屏
+
+## Day 5 · 迭代四：订单筛选、CSV 导出与权限细化
+
+- 需求：订单列表按状态、订单号、用户、创建时间范围筛选；导出 CSV（UTF-8 BOM、字段转义、条数上限 5000），新增 `order:order:export` 权限
+- 实现：`OrdOrderController.list` / `export` 复用 `buildQuery`，`@AutoLog` 记录导出操作，前端筛选表单与导出按钮
+- **验收**：`status=COMPLETED` 筛选结果全部为已完成；导出 CSV 包含目标订单号且中文不乱码；订单客服可见导出按钮、商品管理员不可见
+
+## Day 6 · 迭代五：RabbitMQ 可靠消息与消息运维台
+
+- 需求：证明「业务事务成功但 MQ 不可用」时订单不丢、消息可补偿；消费端幂等、异常入死信队列
+- 实现：Confirm/Return 回调、`ord_message_log` 本地消息表 `PENDING → SENT → CONSUMED`、`payload` 补偿重投、`/order/message/list`、`/order/message/retry/{messageId}`、前端消息运维页
+- **验收**：正常链路 `CONSUMED` + 站内信；注入 PENDING 消息后手工重投成功；重复投递不产生重复站内信
+## Day 7 · 迭代六：xxl-job 定时任务、对账差异与故障造数
+
+- 需求：超时关单回滚库存、日终对账比对「订单明细金额合计」与「扣减库存流水金额合计」并标记 `DIFF`、本地消息表待发重投、低库存巡检
+- 实现：`closeTimeoutOrderJob`、`dailyReconcileJob`（`ord_reconcile_record` 按 `biz_date` 唯一键幂等 upsert）、`retryPendingMessageJob`、`stockAlertJob`；前端对账记录页
+- 验收：`powershell -File scripts/fault-inject.ps1 -Mode all` 造数后，在 xxl-job 控制台手动触发 4 个任务，核对关单回滚、`DIFF` 标记、PENDING 重发与低库存告警
+
+## Day 8 · 迭代七：异常契约与接口自动化回归
+
+- 需求：统一业务错误码与异常响应体（带 traceId）、`@Valid` 参数校验，把核心链路固化为可重复执行的回归脚本
+- 实现：`OrderExceptionAdvice` + `CreateOrderRequest` 校验注解 + `scripts/api-regression.ps1`
+- **验收**：一条命令跑完登录、下单、幂等、支付、发货、完成、轨迹、流水、消息、缓存统计、CSV 导出、抢购取消，全部 PASS 并输出 traceId 清单
+
+## Day 9 · 迭代八：性能基线与容量评估
+
+- 需求：建立 `flash` / `create` / `queryById` 的压测基线，找瓶颈并给出量化优化方案
+- 手段：`scripts/stress-test.ps1` 并发梯度 10 / 50 / 100 / 200，记录成功数、失败数、平均 RT、P95、估算 QPS
+- **验收**：产出压测报告（指标对比表、瓶颈定位、Lua 预扣 vs MySQL 条件更新对比、可复现脚本），库存不为负且 `ord_stock_log` 借贷平衡
+
+## Day 10 · 迭代九：可观测性与故障复盘
+
+- 需求：串联 `X-Trace-Id` 与异常返回体，为库存不足、MQ nack、消费入死信、任务失败建立排障手册
+- 实现：MDC 过滤器 + `OrderExceptionAdvice` + `docs/TROUBLESHOOTING.md` + `scripts/fault-inject.ps1`
+- **验收**：注入典型故障后，各组在 15 分钟内按「现象 → 查哪张表/队列/日志 → 修复与回滚」手册定位根因，演练记录可复现
+## Day 11 · 迭代十：代码评审与重构周（PR 形式）
+
+- 需求：以 PR 形式提交一个真实增量需求——**按商品类目配置超时关单分钟数**（`ord_product.category` 维度覆盖全局 30 分钟默认策略），并补单元测试
+- 互评清单：事务边界、幂等键设计、缓存一致性、异常处理、日志脱敏、SQL 注入、权限遗漏、测试覆盖率
+- **验收**：至少 2 条有实质内容的 Review 评论并被修复；CI 门禁（编译 + 单测 + 前端构建）全绿；PR 说明含回滚方案
+
+## Day 12 · 交付验收与答辩
+
+- 整理从零部署文档、接口契约、架构图、压测报告、回归脚本、故障演练记录、PR 记录
+- 在干净数据库按 `scripts/init-db.bat` 重建环境，完整演示：下单 → 抢购 → 支付 → 发货 → 完成 → 取消 → 超时关单 → 对账 → 死信重投 → 低库存告警
+- 答辩按「为什么用这个中间件 / 如何保证一致性 / 出过什么故障怎么修 / 量化结果」四问回答
+- **验收**：演示一次通过；简历项目描述能讲清个人负责模块、技术决策与量化成果

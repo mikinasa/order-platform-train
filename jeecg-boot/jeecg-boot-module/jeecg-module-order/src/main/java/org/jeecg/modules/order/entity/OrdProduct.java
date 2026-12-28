@@ -13,7 +13,7 @@ import java.math.BigDecimal;
 
 /**
  * 商品 SKU
- * TODO Day4 学生任务：接入 Redis 缓存，抢购场景改用 Redis + Lua 原子预扣库存
+ * 生产级参考实现：Redis 详情缓存 + Lua 原子预扣库存 + 低库存预警阈值
  */
 @Data
 @EqualsAndHashCode(callSuper = false)
@@ -36,6 +36,9 @@ public class OrdProduct extends JeecgEntity {
 
     @Schema(description = "可售库存")
     private Integer stock;
+
+    @Schema(description = "低库存预警阈值")
+    private Integer warningStock;
 
     @Schema(description = "1上架 0下架")
     private Integer status;

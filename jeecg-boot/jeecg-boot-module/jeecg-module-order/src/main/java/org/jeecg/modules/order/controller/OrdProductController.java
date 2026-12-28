@@ -43,6 +43,13 @@ public class OrdProductController extends JeecgController<OrdProduct, IOrdProduc
         return Result.OK(ordProductService.getDetailCached(id));
     }
 
+    @Operation(summary = "商品详情缓存命中率统计")
+    @GetMapping("/cache/stats")
+    @RequiresPermissions("order:product:cacheStats")
+    public Result<?> cacheStats() {
+        return Result.OK(ordProductService.getCacheStats());
+    }
+
     @Operation(summary = "新增商品")
     @PostMapping("/add")
     @RequiresPermissions("order:product:add")

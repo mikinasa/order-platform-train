@@ -11,6 +11,7 @@ import org.jeecg.modules.order.constant.OrderStatus;
 import org.jeecg.modules.order.entity.OrdOrder;
 import org.jeecg.modules.order.entity.OrdOrderItem;
 import org.jeecg.modules.order.entity.OrdMessageLog;
+import org.jeecg.modules.order.entity.OrdOrderStatusLog;
 import org.jeecg.modules.order.entity.OrdProduct;
 import org.jeecg.modules.order.mapper.OrdOrderItemMapper;
 import org.jeecg.modules.order.mapper.OrdMessageLogMapper;
@@ -30,6 +31,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.Date;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -48,6 +50,7 @@ public class OrdOrderServiceImpl extends ServiceImpl<OrdOrderMapper, OrdOrder> i
     private final OrderEventPublisher orderEventPublisher;
     private final StringRedisTemplate stringRedisTemplate;
     private final OrdMessageLogMapper messageLogMapper;
+    private final org.jeecg.modules.order.mapper.OrdOrderStatusLogMapper statusLogMapper;
     private final ObjectMapper objectMapper;
 
     @Override
@@ -160,6 +163,45 @@ public class OrdOrderServiceImpl extends ServiceImpl<OrdOrderMapper, OrdOrder> i
         if (baseMapper.update(null, wrapper) <= 0) {
             throw new JeecgBootException("order status changed, please retry", 409);
         }
+        OrdOrderStatusLog statusLog = new OrdOrderStatusLog();
+        statusLog.setId(UUID.randomUUID().toString().replace("-", ""));
+        statusLog.setOrderNo(orderNo);
+        statusLog.setFromStatus(current);
+        statusLog.setToStatus(targetStatus);
+        statusLog.setOperator(currentOperator());
+        statusLog.setReason(targetStatus);
+        statusLog.setTraceId(MDC.get("traceId"));
+        statusLog.setCreateTime(new Date());
+        statusLogMapper.insert(statusLog);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void ship(String orderNo) {
+        transitionStatus(orderNo, OrderStatus.SHIPPED, OrderStatus.PAID);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void complete(String orderNo) {
+        transitionStatus(orderNo, OrderStatus.COMPLETED, OrderStatus.SHIPPED);
+    }
+
+    @Override
+    public List<OrdOrderStatusLog> listStatusLogs(String orderNo) {
+        return statusLogMapper.selectList(new LambdaQueryWrapper<OrdOrderStatusLog>()
+                .eq(OrdOrderStatusLog::getOrderNo, orderNo)
+                .orderByAsc(OrdOrderStatusLog::getCreateTime));
+    }
+
+    private String currentOperator() {
+        try {
+            Object principal = org.apache.shiro.SecurityUtils.getSubject().getPrincipal();
+            if (principal instanceof org.jeecg.common.system.vo.LoginUser user) return user.getUsername();
+        } catch (Exception ignored) {
+            // 单元测试或定时任务无 Shiro 上下文
+        }
+        return "system";
     }
 
     @Override

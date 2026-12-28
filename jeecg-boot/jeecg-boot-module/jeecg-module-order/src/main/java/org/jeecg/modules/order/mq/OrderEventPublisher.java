@@ -66,6 +66,21 @@ public class OrderEventPublisher {
         }
     }
 
+    public int retryOne(String messageId) {
+        OrdMessageLog row = messageLogMapper.findByMessageId(messageId);
+        if (row == null || row.getPayload() == null || row.getPayload().isBlank()) {
+            throw new JeecgBootException("message not found or payload missing", 404);
+        }
+        try {
+            OrderCreatedEvent event = objectMapper.readValue(row.getPayload(), OrderCreatedEvent.class);
+            publishOrderCreated(event);
+            return 1;
+        } catch (Exception e) {
+            log.error("[MQ] retry single message failed: messageId={}", messageId, e);
+            throw new JeecgBootException("MQ retry failed", 500);
+        }
+    }
+
     public int retryPending(int limit) {
         List<OrdMessageLog> pending = messageLogMapper.findPending(limit);
         int retried = 0;

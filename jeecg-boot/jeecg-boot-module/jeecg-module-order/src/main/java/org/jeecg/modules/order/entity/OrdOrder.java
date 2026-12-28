@@ -13,7 +13,7 @@ import java.util.Date;
 
 /**
  * 订单主表
- * TODO Day3 学生任务：补充状态机校验（CREATED/PAID/SHIPPED/COMPLETED/CANCELLED/TIMEOUT）
+ * 生产级参考实现：OrderStatus 状态机 + ord_order_status_log 流转轨迹
  */
 @Data
 @EqualsAndHashCode(callSuper = false)

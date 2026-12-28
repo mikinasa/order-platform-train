@@ -11,7 +11,7 @@ import org.jeecg.common.system.base.entity.JeecgEntity;
 @EqualsAndHashCode(callSuper = false)
 @Accessors(chain = true)
 @TableName("ord_message_log")
-@Schema(description = "???????????????")
+@Schema(description = "本地消息与幂等记录")
 public class OrdMessageLog extends JeecgEntity {
 
     private String messageId;

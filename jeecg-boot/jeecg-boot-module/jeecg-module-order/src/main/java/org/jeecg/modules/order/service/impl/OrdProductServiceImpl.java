@@ -16,6 +16,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
 @Service
@@ -26,6 +28,8 @@ public class OrdProductServiceImpl extends ServiceImpl<OrdProductMapper, OrdProd
     public static final String STOCK_PREFIX = "ord:product:stock:";
     private static final String LOCK_PREFIX = "ord:product:lock:";
     private static final String NULL_VALUE = "__NULL__";
+    private static final String CACHE_HIT_KEY = "ord:cache:hit";
+    private static final String CACHE_MISS_KEY = "ord:cache:miss";
 
     private static final String LUA_PREDEDUCT =
             "local stock = tonumber(redis.call('GET', KEYS[1])) " +
@@ -87,14 +91,24 @@ public class OrdProductServiceImpl extends ServiceImpl<OrdProductMapper, OrdProd
     public OrdProduct getDetailCached(String id) {
         String key = CACHE_PREFIX + id;
         String cached = redisTemplate.opsForValue().get(key);
-        if (NULL_VALUE.equals(cached)) return null;
-        if (cached != null) return deserialize(cached);
+        if (NULL_VALUE.equals(cached)) {
+            redisTemplate.opsForValue().increment(CACHE_HIT_KEY);
+            return null;
+        }
+        if (cached != null) {
+            redisTemplate.opsForValue().increment(CACHE_HIT_KEY);
+            return deserialize(cached);
+        }
+        redisTemplate.opsForValue().increment(CACHE_MISS_KEY);
         String lockKey = LOCK_PREFIX + id;
         Boolean locked = redisTemplate.opsForValue().setIfAbsent(lockKey, "1", Duration.ofSeconds(3));
         try {
             if (Boolean.TRUE.equals(locked)) {
                 cached = redisTemplate.opsForValue().get(key);
-                if (cached != null) return NULL_VALUE.equals(cached) ? null : deserialize(cached);
+                if (cached != null) {
+                    redisTemplate.opsForValue().increment(CACHE_HIT_KEY);
+                    return NULL_VALUE.equals(cached) ? null : deserialize(cached);
+                }
                 OrdProduct product = getById(id);
                 int ttl = 300 + ThreadLocalRandom.current().nextInt(60);
                 redisTemplate.opsForValue().set(key, product == null ? NULL_VALUE : serialize(product),
@@ -140,6 +154,20 @@ public class OrdProductServiceImpl extends ServiceImpl<OrdProductMapper, OrdProd
     @Override
     public void compensateRedisStock(String productId, Integer quantity) {
         redisTemplate.opsForValue().increment(STOCK_PREFIX + productId, quantity);
+    }
+
+    @Override
+    public Map<String, Object> getCacheStats() {
+        String hit = redisTemplate.opsForValue().get(CACHE_HIT_KEY);
+        String miss = redisTemplate.opsForValue().get(CACHE_MISS_KEY);
+        long h = hit == null ? 0L : Long.parseLong(hit);
+        long m = miss == null ? 0L : Long.parseLong(miss);
+        double rate = h + m == 0 ? 0D : Math.round(h * 10000D / (h + m)) / 100D;
+        Map<String, Object> stats = new LinkedHashMap<>();
+        stats.put("hitCount", h);
+        stats.put("missCount", m);
+        stats.put("hitRate", rate);
+        return stats;
     }
 
     private OrdProduct requireOnSale(String productId) {

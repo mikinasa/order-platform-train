@@ -1,0 +1,72 @@
+# 全链路接口回归：登录 -> 商品 -> 下单/幂等 -> 履约状态机 -> 轨迹 -> 流水 -> 消息 -> 导出 -> 抢购取消
+. (Join-Path $PSScriptRoot 'common.ps1')
+
+$pass = 0; $fail = 0; $traceIds = @()
+function Assert-Ok([string]$Name, [object]$Resp, [int]$ExpectedCode = 200) {
+  if ($Resp.TraceId) { $script:traceIds += $Resp.TraceId }
+  $code = [int]$Resp.Json.code
+  if ($code -eq $ExpectedCode) {
+    Write-Output "[PASS] $Name (code=$code, traceId=$($Resp.TraceId))"
+    $script:pass++
+  } else {
+    Write-Output "[FAIL] $Name expected=$ExpectedCode actual=$code body=$($Resp.Raw)"
+    $script:fail++
+  }
+}
+
+$token = Get-Token
+Write-Output "[INFO] token acquired"
+
+$products = Api-Call -Token $token -Path '/order/product/list?pageNo=1&pageSize=20&status=1'
+Assert-Ok 'product list' $products
+$productId = '100004'
+
+$requestId = 'reg-' + [Guid]::NewGuid().ToString('N')
+$created = Api-Call -Token $token -Method Post -Path '/order/order/create' -Body @{ productId=$productId; quantity=1; requestId=$requestId }
+Assert-Ok 'create order' $created
+$orderNo = $created.Json.result
+if (-not $orderNo) { throw 'create order returned no orderNo' }
+
+$dup = Api-Call -Token $token -Method Post -Path '/order/order/create' -Body @{ productId=$productId; quantity=1; requestId=$requestId }
+Assert-Ok 'duplicate requestId rejected' $dup 409
+
+$items = Api-Call -Token $token -Path "/order/order/items/$orderNo"
+Assert-Ok 'order items' $items
+$traces = Api-Call -Token $token -Path "/order/order/traces/$orderNo"
+Assert-Ok 'status traces before transition' $traces
+$pay = Api-Call -Token $token -Method Post -Path ('/order/order/pay/' + $orderNo)
+Assert-Ok 'pay CREATED PAID' $pay
+$ship = Api-Call -Token $token -Method Post -Path ('/order/order/ship/' + $orderNo)
+Assert-Ok 'ship PAID SHIPPED' $ship
+$complete = Api-Call -Token $token -Method Post -Path ('/order/order/complete/' + $orderNo)
+Assert-Ok 'complete SHIPPED COMPLETED' $complete
+$illegal = Api-Call -Token $token -Method Post -Path ('/order/order/pay/' + $orderNo)
+Assert-Ok 'illegal transition rejected' $illegal 409
+$tracesAfter = Api-Call -Token $token -Path ('/order/order/traces/' + $orderNo)
+Assert-Ok 'status traces recorded' $tracesAfter
+if (@($tracesAfter.Json.result).Count -lt 3) { Write-Output '[FAIL] expected at least 3 status transitions'; $fail++ } else { Write-Output '[PASS] status transition count >= 3'; $pass++ }
+
+$stock = Api-Call -Token $token -Path ('/order/stock/log/list?bizNo=' + $orderNo)
+Assert-Ok 'stock log recorded' $stock
+$filtered = Api-Call -Token $token -Path '/order/order/list?status=COMPLETED&pageNo=1&pageSize=10'
+Assert-Ok 'order filter by status' $filtered
+$msgs = Api-Call -Token $token -Path '/order/message/list?status=CONSUMED&pageNo=1&pageSize=5'
+Assert-Ok 'consumed outbox messages' $msgs
+$detail1 = Api-Call -Token $token -Path ('/order/product/queryById/' + $productId)
+$detail2 = Api-Call -Token $token -Path ('/order/product/queryById/' + $productId)
+Assert-Ok 'product detail cached' $detail2
+$stats = Api-Call -Token $token -Path '/order/product/cache/stats'
+Assert-Ok 'cache hit stats' $stats
+$csv = Api-Call -Token $token -Path '/order/order/export?limit=10'
+if ($csv.Raw -match 'orderNo' -and $csv.Raw -match $orderNo) { Write-Output '[PASS] CSV export contains order'; $pass++ } else { Write-Output '[FAIL] CSV export missing order'; $fail++ }
+
+$flashReq = 'flash-' + [Guid]::NewGuid().ToString('N')
+$flash = Api-Call -Token $token -Method Post -Path '/order/order/flash' -Body @{ productId=$productId; quantity=1; requestId=$flashReq }
+Assert-Ok 'flash order Lua prededuct' $flash
+$flashNo = $flash.Json.result
+$cancel = Api-Call -Token $token -Method Post -Path ('/order/order/cancel/' + $flashNo)
+Assert-Ok 'cancel flash order and rollback stock' $cancel
+
+Write-Output ('--- SUMMARY: PASS=' + $pass + ' FAIL=' + $fail + ' ---')
+Write-Output ('--- TRACE IDS: ' + (($traceIds | Select-Object -Unique) -join ', ') + ' ---')
+if ($fail -gt 0) { exit 1 }

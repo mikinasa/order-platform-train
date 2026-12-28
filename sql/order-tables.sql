@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS `ord_product` (
   `category` varchar(64) DEFAULT NULL COMMENT '类目',
   `price` decimal(10,2) NOT NULL COMMENT '单价',
   `stock` int NOT NULL DEFAULT '0' COMMENT '可售库存',
+  `warning_stock` int NOT NULL DEFAULT '10' COMMENT '低库存预警阈值',
   `status` tinyint NOT NULL DEFAULT '1' COMMENT '1上架 0下架',
   `version` int NOT NULL DEFAULT '0' COMMENT '乐观锁版本号',
   `create_by` varchar(32) DEFAULT NULL,
@@ -77,8 +78,11 @@ CREATE TABLE IF NOT EXISTS `ord_reconcile_record` (
   `id` varchar(36) NOT NULL,
   `biz_date` date NOT NULL COMMENT '对账日期',
   `order_count` int NOT NULL DEFAULT '0',
-  `total_amount` decimal(12,2) NOT NULL DEFAULT '0.00',
-  `status` varchar(32) NOT NULL DEFAULT 'SUCCESS',
+  `total_amount` decimal(12,2) NOT NULL DEFAULT '0.00' COMMENT '订单金额合计',
+  `order_amount` decimal(12,2) NOT NULL DEFAULT '0.00' COMMENT '有效订单明细金额合计',
+  `stock_amount` decimal(12,2) NOT NULL DEFAULT '0.00' COMMENT '有效扣减库存流水金额合计',
+  `diff_amount` decimal(12,2) NOT NULL DEFAULT '0.00' COMMENT '差额（订单金额-库存流水金额）',
+  `status` varchar(32) NOT NULL DEFAULT 'SUCCESS' COMMENT 'SUCCESS/DIFF',
   `create_by` varchar(32) DEFAULT NULL,
   `create_time` datetime DEFAULT NULL,
   `update_by` varchar(32) DEFAULT NULL,
@@ -102,9 +106,26 @@ CREATE TABLE IF NOT EXISTS `ord_message_log` (
   UNIQUE KEY `uk_message_id` (`message_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='实训消息幂等记录';
 
+CREATE TABLE IF NOT EXISTS `ord_order_status_log` (
+  `id` varchar(36) NOT NULL,
+  `order_no` varchar(64) NOT NULL,
+  `from_status` varchar(32) DEFAULT NULL,
+  `to_status` varchar(32) NOT NULL,
+  `operator` varchar(64) DEFAULT NULL,
+  `reason` varchar(255) DEFAULT NULL,
+  `trace_id` varchar(64) DEFAULT NULL,
+  `create_by` varchar(32) DEFAULT NULL,
+  `create_time` datetime DEFAULT NULL,
+  `update_by` varchar(32) DEFAULT NULL,
+  `update_time` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_order_no` (`order_no`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='实训订单状态流转轨迹';
+
 -- 初始商品数据
 INSERT IGNORE INTO `ord_product` (`id`, `sku_code`, `name`, `category`, `price`, `stock`, `status`, `version`, `create_by`, `create_time`, `del_flag`) VALUES
 ('100001', 'SKU-10001', '无线蓝牙耳机', '数码', 199.00, 100, 1, 0, 'admin', NOW(), '0'),
 ('100002', 'SKU-10002', '机械键盘 87键', '数码', 299.00, 50, 1, 0, 'admin', NOW(), '0'),
 ('100003', 'SKU-10003', '保温杯 500ml', '日用', 89.00, 200, 1, 0, 'admin', NOW(), '0'),
-('100004', 'SKU-10004', '限量联名礼盒', '营销', 99.00, 1000, 1, 0, 'admin', NOW(), '0');
+('100004', 'SKU-10004', '限量联名礼盒', '营销', 99.00, 1000, 1, 0, 'admin', NOW(), '0'),
+('100005', 'SKU-10005', '入门级有线鼠标', '数码', 59.00, 5, 1, 0, 'admin', NOW(), '0');

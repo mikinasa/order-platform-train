@@ -11,10 +11,12 @@ import org.jeecg.common.exception.JeecgBootException;
 import org.jeecg.modules.order.constant.OrderStatus;
 import org.jeecg.modules.order.entity.OrdOrder;
 import org.jeecg.modules.order.entity.OrdOrderItem;
+import org.jeecg.modules.order.entity.OrdOrderStatusLog;
 import org.jeecg.modules.order.entity.OrdProduct;
 import org.jeecg.modules.order.mapper.OrdMessageLogMapper;
 import org.jeecg.modules.order.mapper.OrdOrderItemMapper;
 import org.jeecg.modules.order.mapper.OrdOrderMapper;
+import org.jeecg.modules.order.mapper.OrdOrderStatusLogMapper;
 import org.jeecg.modules.order.mq.OrderEventPublisher;
 import org.jeecg.modules.order.service.IOrdProductService;
 import org.junit.jupiter.api.BeforeEach;
@@ -45,6 +47,7 @@ class OrdOrderServiceImplTest {
     @Mock private StringRedisTemplate redisTemplate;
     @Mock private ValueOperations<String, String> valueOperations;
     @Mock private OrdMessageLogMapper messageLogMapper;
+    @Mock private OrdOrderStatusLogMapper statusLogMapper;
     @Mock private ObjectMapper objectMapper;
 
     @InjectMocks private OrdOrderServiceImpl service;
@@ -82,7 +85,7 @@ class OrdOrderServiceImplTest {
         when(orderMapper.insert(any(OrdOrder.class))).thenReturn(1);
         when(orderItemMapper.insert(any(OrdOrderItem.class))).thenReturn(1);
                 when(productService.deductStockWithLog(eq("p1"), eq(2), eq("ORDER_DEDUCT"), anyString()))
-                .thenThrow(new JeecgBootException("????", 409));
+                .thenThrow(new JeecgBootException("stock insufficient", 409));
 
         assertThrows(JeecgBootException.class,
                 () -> service.flashOrder("user1", "p1", 2, "req-2"));
@@ -121,5 +124,32 @@ class OrdOrderServiceImplTest {
         JeecgBootException ex = assertThrows(JeecgBootException.class, () -> service.transitionStatus("ORD-2", OrderStatus.PAID, OrderStatus.COMPLETED));
         assertEquals(409, ex.getErrCode());
         verify(orderMapper, never()).update(any(), any(LambdaUpdateWrapper.class));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void shipWritesStatusLog() {
+        OrdOrder order = new OrdOrder();
+        order.setOrderNo("ORD-3");
+        order.setStatus(OrderStatus.PAID);
+        when(orderMapper.selectOne(any(LambdaQueryWrapper.class), eq(true))).thenReturn(order);
+        when(orderMapper.update(isNull(), any(LambdaUpdateWrapper.class))).thenReturn(1);
+
+        service.ship("ORD-3");
+        verify(statusLogMapper).insert(argThat((OrdOrderStatusLog log) ->
+                OrderStatus.PAID.equals(log.getFromStatus()) && OrderStatus.SHIPPED.equals(log.getToStatus())));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void completeFromCreatedRejected() {
+        OrdOrder order = new OrdOrder();
+        order.setOrderNo("ORD-4");
+        order.setStatus(OrderStatus.CREATED);
+        when(orderMapper.selectOne(any(LambdaQueryWrapper.class), eq(true))).thenReturn(order);
+
+        JeecgBootException ex = assertThrows(JeecgBootException.class, () -> service.complete("ORD-4"));
+        assertEquals(409, ex.getErrCode());
+        verifyNoInteractions(statusLogMapper);
     }
 }

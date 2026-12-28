@@ -31,4 +31,7 @@ public interface OrdMessageLogMapper extends BaseMapper<OrdMessageLog> {
 
     @Select("SELECT * FROM ord_message_log WHERE status='PENDING' ORDER BY create_time LIMIT #{limit}")
     List<OrdMessageLog> findPending(@Param("limit") int limit);
+
+    @Select("SELECT * FROM ord_message_log WHERE message_id=#{messageId}")
+    OrdMessageLog findByMessageId(@Param("messageId") String messageId);
 }

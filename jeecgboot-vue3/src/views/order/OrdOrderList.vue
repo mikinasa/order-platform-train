@@ -11,6 +11,9 @@
         <a-button class="ml-2" preIcon="ant-design:reload-outlined" v-auth="'order:order:dlqRetry'" @click="handleRetryDlq">
           死信/待发重投
         </a-button>
+        <a-button class="ml-2" preIcon="ant-design:download-outlined" v-auth="'order:order:export'" @click="handleExport">
+          导出CSV
+        </a-button>
       </template>
       <template #totalAmount="{ text }">
         <span>¥{{ Number(text || 0).toFixed(2) }}</span>
@@ -39,6 +42,10 @@
       </a-form>
     </a-modal>
 
+    <a-modal v-model:open="tracesVisible" title="订单状态流转轨迹" :footer="null" width="760" destroyOnClose>
+      <a-table :columns="traceColumns" :data-source="traces" :pagination="false" size="small" rowKey="id" />
+    </a-modal>
+
     <a-modal v-model:open="detailVisible" title="订单详情" :footer="null" destroyOnClose>
       <a-descriptions :column="1" bordered>
         <a-descriptions-item label="订单号">{{ detail.orderNo }}</a-descriptions-item>
@@ -56,13 +63,13 @@
 
 <script lang="ts" name="order-OrdOrderList" setup>
   import { computed, reactive, ref } from 'vue';
-  import { BasicTable, TableAction, type BasicColumn } from '/@/components/Table';
+  import { BasicTable, TableAction, type BasicColumn, type FormSchema } from '/@/components/Table';
   import { useListPage } from '/@/hooks/system/useListPage';
   import { useMessage } from '/@/hooks/web/useMessage';
   import {
-    cancelOrder, createOrder, flashOrder, getOrderList, getProductList,
-    payOrder, queryOrderById, queryOrderItems, retryDlq,
-    type OrdOrder, type OrdOrderItem, type OrdProduct,
+    cancelOrder, completeOrder, createOrder, exportOrdersCsv, flashOrder, getOrderList, getProductList,
+    payOrder, queryOrderById, queryOrderItems, queryOrderTraces, retryDlq, shipOrder,
+    type OrdOrder, type OrdOrderItem, type OrdOrderStatusLog, type OrdProduct,
   } from './order.api';
 
   const { createMessage } = useMessage();
@@ -87,12 +94,20 @@
     { title: '创建时间', dataIndex: 'createTime', width: 170 },
   ];
 
+  const searchFormSchema: FormSchema[] = [
+    { field: 'status', label: '订单状态', component: 'Select', componentProps: { options: Object.entries(statusMap).map(([value, v]) => ({ label: v.text, value })) }, colProps: { span: 6 } },
+    { field: 'orderNo', label: '订单号', component: 'Input', colProps: { span: 6 } },
+    { field: 'createTimeStart', label: '开始日期', component: 'DatePicker', componentProps: { valueFormat: 'YYYY-MM-DD' }, colProps: { span: 6 } },
+    { field: 'createTimeEnd', label: '结束日期', component: 'DatePicker', componentProps: { valueFormat: 'YYYY-MM-DD' }, colProps: { span: 6 } },
+  ];
+
   const { tableContext } = useListPage({
     tableProps: {
       title: '订单列表',
       api: getOrderList,
       columns,
-      actionColumn: { width: 220, title: '操作' },
+      formConfig: { schemas: searchFormSchema },
+      actionColumn: { width: 300, title: '操作' },
     },
   });
   const [registerTable, { reload }] = tableContext;
@@ -174,6 +189,44 @@
     await cancelOrder(record.orderNo!);
     createMessage.success(`订单 ${record.orderNo} 已取消，库存已回滚`);
     reload();
+  }
+
+  const tracesVisible = ref(false);
+  const traces = ref<OrdOrderStatusLog[]>([]);
+  const traceColumns = [
+    { title: '原状态', dataIndex: 'fromStatus', width: 120 },
+    { title: '新状态', dataIndex: 'toStatus', width: 120 },
+    { title: '操作人', dataIndex: 'operator', width: 120 },
+    { title: 'TraceId', dataIndex: 'traceId', width: 200 },
+    { title: '时间', dataIndex: 'createTime', width: 180 },
+  ];
+
+  async function handleTraces(record: OrdOrder) {
+    traces.value = (await queryOrderTraces(record.orderNo!)) || [];
+    tracesVisible.value = true;
+  }
+
+  async function handleShip(record: OrdOrder) {
+    await shipOrder(record.orderNo!);
+    createMessage.success(`订单 ${record.orderNo} 已发货`);
+    reload();
+  }
+
+  async function handleComplete(record: OrdOrder) {
+    await completeOrder(record.orderNo!);
+    createMessage.success(`订单 ${record.orderNo} 已完成`);
+    reload();
+  }
+
+  async function handleExport() {
+    const data = await exportOrdersCsv({});
+    const blob = data instanceof Blob ? data : new Blob([data], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'ord-orders.csv';
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   async function handleRetryDlq() {
