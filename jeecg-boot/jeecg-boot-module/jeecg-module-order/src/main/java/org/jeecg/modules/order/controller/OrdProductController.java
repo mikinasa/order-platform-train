@@ -51,6 +51,7 @@ public class OrdProductController extends JeecgController<OrdProduct, IOrdProduc
     public Result<String> add(@RequestBody OrdProduct product) {
         product.setStatus(1);
         product.setVersion(0);
+        // TODO 拓展: 接入 MinIO 图片上传接口 POST /uploadImage（order:product:uploadImage，写 ord_product.image_url）
         ordProductService.save(product);
         return Result.OK("添加成功");
     }
@@ -70,6 +71,7 @@ public class OrdProductController extends JeecgController<OrdProduct, IOrdProduc
     @RequiresPermissions("order:product:delete")
     @AutoLog(value = "商品-删除", operateType = 4)
     public Result<String> delete(@PathVariable String id) {
+        // TODO 拓展: 删除商品时清理 MinIO 中该商品的旧图片对象
         ordProductService.removeById(id);
         return Result.OK("删除成功");
     }

@@ -2,14 +2,14 @@
 
 面向 12 天 Java 全栈实战实训：基于 JeecgBoot 3.9.6 微服务版裁剪改造，老师把架构、环境、权限底座和业务骨架固化在本仓库，学生从 `main` 拉出个人分支，**不搭架子、直接写业务**，最终交付一个可演示、可压测、可写进简历的完整项目。
 
-技术栈：JDK 17 · Spring Boot 4.1.0 · Spring Cloud 2025.1.2 · Spring Cloud Alibaba 2025.1.0.0（Nacos 3.2.2）· MyBatis-Plus + Druid · Apache Shiro + JWT · Redis · RabbitMQ · xxl-job · Vue3 + TypeScript + Vite + Ant Design Vue + Pinia · MySQL 8
+技术栈：JDK 17 · Spring Boot 4.1.0 · Spring Cloud 2025.1.2 · Spring Cloud Alibaba 2025.1.0.0（Nacos 3.2.2）· MyBatis-Plus + Druid · Apache Shiro + JWT · Redis · RabbitMQ · xxl-job · MinIO（拓展）· Vue3 + TypeScript + Vite + Ant Design Vue + Pinia · MySQL 8
 
 教学精简版：仅保留登录/RBAC、数据字典、操作日志、代码生成器、Feign、Swagger、动态路由、Redis、RabbitMQ、xxl-job 与 `ord_*` 业务主线；已移除积木报表、ChatBI、AI RAG/AI 应用平台、低代码在线表单/报表、Quartz、第三方登录/OAuth2、对象存储/云厂商 SDK、官方示例与演示菜单，前端同步移除 AI 助手与示例页面。平台底座表作为黑盒，不要求学生记忆。
 
 ## 分支说明（实训）
 
 - `main`：学员起点基座，保留可启动的瘦身后平台底座、SQL 建表、登录/RBAC、商品与订单空接口和 `TODO DayN` 入口；每日任务见 `docs/TASK-CARDS.md`
-- `prd`：完整参考项目，含订单状态机与轨迹、库存流水与低库存告警、Redis 缓存与 Lua 原子预扣、RabbitMQ 可靠消息与本地消息表、xxl-job 四个真实任务、9 个单元测试、回归/压测/故障注入脚本与完整前端页面，用于课堂演示与对照开发
+- `prd`：完整参考项目，含订单状态机与轨迹、库存流水与低库存告警、Redis 缓存与 Lua 原子预扣、RabbitMQ 可靠消息与本地消息表、xxl-job 四个真实任务、9 个单元测试、回归/压测/故障注入脚本、完整前端页面与 MinIO 商品图片上传拓展，用于课堂演示与对照开发
 - 学员分支：`dev/<姓名>`，从 `main` 切出，操作见 `docs/BRANCH-GUIDE.md`
 
 ## 一、老师准备（开班前一次）
@@ -39,6 +39,7 @@ scripts\start-middleware.bat  :: 按本机路径拉起 Redis / RabbitMQ / Nacos 
 | 4 | `JeecgGatewayApplication`（`jeecg-cloud-gateway`） | 9999 | 统一网关、JWT 鉴权、动态路由（须在 System 之后启动） |
 | 5 | `XxlJobAdminApplication`（`jeecg-cloud-xxljob`） | 9080 | 调度中心，内置且已指向 `orderplatform` |
 | 6 | `jeecgboot-vue3`：`pnpm install && pnpm dev` | 3100 | 前端管理后台 |
+| 7 | `scripts\start-minio.bat`（拓展） | 9000 / 9001 | MinIO 对象存储，商品图片上传与展示 |
 
 访问入口：
 
@@ -48,6 +49,7 @@ scripts\start-middleware.bat  :: 按本机路径拉起 Redis / RabbitMQ / Nacos 
 | Nacos 控制台 `http://localhost:18080` | 默认未开启鉴权 |
 | RabbitMQ `http://localhost:15672` | admin / admin123 |
 | xxl-job `http://localhost:9080/` | admin / admin123 |
+| MinIO 控制台 `http://localhost:9001`（拓展） | minioadmin / minioadmin123 |
 
 ## 三、仓库结构与已打通能力
 
@@ -67,7 +69,7 @@ scripts\start-middleware.bat  :: 按本机路径拉起 Redis / RabbitMQ / Nacos 
 
 代码中所有 `TODO DayN` 就是学生的任务入口，配合 `docs/TASK-CARDS.md` 使用。
 
-需求与设计文档：`docs/REQUIREMENTS.md`（业务方提出的模拟需求，FR-01～FR-28）与 `docs/DESIGN.md`（技术选型、表结构、接口与逐条实现方案），与 `docs/TASK-CARDS.md` 配套使用。
+需求与设计文档：`docs/REQUIREMENTS.md`（业务方提出的模拟需求，FR-01～FR-29）与 `docs/DESIGN.md`（技术选型、表结构、接口与逐条实现方案），与 `docs/TASK-CARDS.md` 配套使用。
 
 ## 四、学生开发流程
 

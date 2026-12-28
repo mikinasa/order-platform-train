@@ -37,6 +37,10 @@ public class OrdProduct extends JeecgEntity {
     @Schema(description = "可售库存")
     private Integer stock;
 
+    // TODO 拓展: 接入 MinIO 图片上传后使用（对应 ord_product.image_url）
+    @Schema(description = "商品图片URL（MinIO）")
+    private String imageUrl;
+
     @Schema(description = "1上架 0下架")
     private Integer status;
 

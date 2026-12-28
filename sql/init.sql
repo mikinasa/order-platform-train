@@ -2963,6 +2963,7 @@ CREATE TABLE IF NOT EXISTS `ord_product` (
   `price` decimal(10,2) NOT NULL COMMENT '单价',
   `stock` int NOT NULL DEFAULT '0' COMMENT '可售库存',
   `warning_stock` int NOT NULL DEFAULT '10' COMMENT '低库存预警阈值',
+  `image_url` varchar(512) DEFAULT NULL COMMENT '商品图片URL（MinIO）',
   `status` tinyint NOT NULL DEFAULT '1' COMMENT '1上架 0下架',
   `version` int NOT NULL DEFAULT '0' COMMENT '乐观锁版本号',
   `create_by` varchar(32) DEFAULT NULL,
@@ -3102,7 +3103,8 @@ VALUES
 ('order_product_delete', 'order_product_menu', '商品删除', NULL, NULL, 0, 2, 'order:product:delete', '0', NULL, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),
 ('order_product_detail', 'order_product_menu', '商品详情', NULL, NULL, 0, 2, 'order:product:detail', '0', NULL, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),
 ('order_order_create', 'order_order_menu', '创建订单', NULL, NULL, 0, 2, 'order:order:create', '0', NULL, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),
-('order_order_detail', 'order_order_menu', '订单详情', NULL, NULL, 0, 2, 'order:order:detail', '0', NULL, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1');
+('order_order_detail', 'order_order_menu', '订单详情', NULL, NULL, 0, 2, 'order:order:detail', '0', NULL, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),
+('order_product_uploadImage', 'order_product_menu', '上传商品图片', NULL, NULL, 0, 2, 'order:product:uploadImage', '0', 12.00, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1');
 
 -- 授权给 JeecgBoot 管理员角色（admin 账号默认拥有全部权限，此处便于其他角色分配）
 INSERT IGNORE INTO `sys_role_permission` (`id`, `role_id`, `permission_id`, `operate_date`)
@@ -3119,4 +3121,3 @@ INSERT INTO `sys_role_permission` (`id`, `role_id`, `permission_id`, `data_rule_
 INSERT INTO `sys_role_permission` (`id`, `role_id`, `permission_id`, `data_rule_ids`, `operate_date`, `operate_ip`) VALUES ('srp_002_order_root', '2026122800000000002', 'order_root', NULL, NOW(), NULL), ('srp_002_order_product_menu', '2026122800000000002', 'order_product_menu', NULL, NOW(), NULL), ('srp_002_order_product_list', '2026122800000000002', 'order_product_list', NULL, NOW(), NULL), ('srp_002_order_product_detail', '2026122800000000002', 'order_product_detail', NULL, NOW(), NULL), ('srp_002_order_order_menu', '2026122800000000002', 'order_order_menu', NULL, NOW(), NULL), ('srp_002_order_order_list', '2026122800000000002', 'order_order_list', NULL, NOW(), NULL), ('srp_002_order_order_create', '2026122800000000002', 'order_order_create', NULL, NOW(), NULL), ('srp_002_order_order_detail', '2026122800000000002', 'order_order_detail', NULL, NOW(), NULL);
 INSERT INTO `sys_user_role` (`id`, `user_id`, `role_id`, `tenant_id`) VALUES ('sur_pm_zhangsan', '3d464b4ea0d2491aab8a7bde74c57e95', '2026122800000000001', 0);
 INSERT INTO `sys_user_role` (`id`, `user_id`, `role_id`, `tenant_id`) VALUES ('sur_os_ceshi', '1714471285016895490', '2026122800000000002', 0);
-

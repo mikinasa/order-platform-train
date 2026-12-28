@@ -2,7 +2,7 @@
 
 | 项目 | 内容 |
 | --- | --- |
-| 对应需求 | `docs/REQUIREMENTS.md`（FR-01 ～ FR-28） |
+| 对应需求 | `docs/REQUIREMENTS.md`（FR-01 ～ FR-29） |
 | 文档版本 | V1.0 |
 | 编写方 | 技术负责人 |
 | 代码基线 | `main` 为学员起点基座；`prd` 为完整参考实现 |
@@ -22,6 +22,7 @@
 | 缓存与原子操作 | Redis + Lua | 商品详情缓存、原子预扣库存、告警去重 |
 | 异步消息 | RabbitMQ（Confirm/Return + 手动 ACK + 死信队列） + 本地消息表 | 下单事件可靠投递与消费补偿 |
 | 定时任务 | xxl-job（调度表与业务同库） | 超时关单、待发重投、日终对账、低库存巡检 |
+| 对象存储（拓展） | MinIO 社区版 AGPLv3 + Java SDK `io.minio:minio:8.5.17` | 商品图片上传、匿名只读访问、旧对象清理 |
 | 前端 | Vue3 + TypeScript + Vite + Ant Design Vue + Pinia + Vue Router | 管理后台、动态菜单、`v-auth` 按钮权限 |
 | 测试与工程脚本 | JUnit 5 + Mockito；PowerShell 回归/压测/故障注入脚本 | 单测、端到端回归、压测、故障演练 |
 
@@ -47,6 +48,7 @@ Nacos (8848/18080) 提供配置与注册；启动顺序：Nacos → System → D
 | `mq` | `OrderCreatedEvent`、发布者（本地消息表 + Confirm/Return）、消费者（幂等 + 手动 ACK + 死信重投） |
 | `job.OrderJobHandler` | 4 个 xxl-job 任务处理器 |
 | `support` | `OrderTraceFilter`（MDC + `X-Trace-Id`）、`OrderExceptionAdvice`、`StockLogRecorder` |
+| `minio`（拓展） | `MinioProperties`、`MinioConfig`（建桶+只读策略）、`MinioService`（上传/清理） |
 
 ## 二、数据库设计
 
@@ -66,7 +68,7 @@ Nacos (8848/18080) 提供配置与注册；启动顺序：Nacos → System → D
 
 ### 2.2 核心表字段设计
 
-**`ord_product` 实训商品 SKU**（FR-01/02/04/06/07）
+**`ord_product` 实训商品 SKU**（FR-01/02/04/06/07/29）
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
@@ -78,6 +80,7 @@ Nacos (8848/18080) 提供配置与注册；启动顺序：Nacos → System → D
 | `status` | tinyint | 1 上架 / 0 下架 |
 | `version` | int | 乐观锁版本号 |
 | `warning_stock` | int DEFAULT 10 | 低库存预警阈值（FR-04） |
+| `image_url` | varchar(512) DEFAULT NULL | 商品图片 URL（FR-29，MinIO 桶内对象地址） |
 | 审计字段 | varchar/datetime/char | `create_by`、`create_time`、`update_by`、`update_time`、`del_flag` |
 
 索引：`uk_sku_code`、`idx_status`。
@@ -182,6 +185,14 @@ return 1
 - 单测：`OrderStatusTest`（状态机全组合）、`OrdOrderServiceImplTest`（幂等、补偿、回滚、轨迹、非法流转），共 9 个用例。
 - 工程脚本：`scripts/api-regression.ps1`（19 项接口回归）、`scripts/stress-test.ps1` + `OrderStressRunner.cs`（并发梯度压测）、`scripts/fault-inject.ps1`（pending/timeout/lowstock/dlq/all 故障造数）、`scripts/common.ps1`（登录与验证码/AES 封装）。
 
+### 3.7 商品图片上传与对象存储（FR-29，拓展）
+
+- 部署与配置：使用 MinIO GNU AGPLv3 社区版（不引入 Docker），由 `scripts/start-minio.bat` 启动，默认 `9000` API / `9001` 控制台，账号 `minioadmin / minioadmin123`；Nacos `jeecg-dev.yaml` 的 `minio` 节点保存 `endpoint/access-key/secret-key/bucket`（默认桶 `order-product`）。
+- 自动建桶与只读策略：`MinioConfig` 在启动时创建桶并为 `product/*` 设置匿名 `s3:GetObject` 策略，使 `ord_product.image_url` 可直接展示；MinIO 未启动时仅告警，不阻塞 Demo 启动。
+- 上传接口：`POST /order/product/uploadImage`（multipart：`productId`、`file`，权限 `order:product:uploadImage`）。校验 `image/*` 与 5MB 上限，对象路径 `product/{productId}/{uuid}.{ext}`，写 `ord_product.image_url` 并删除详情缓存。
+- 生命周期清理：替换图片时删除旧 MinIO 对象，删除商品时同步清理对象，避免孤儿文件；上传失败返回业务错误码 400/500。
+- 前端：`OrdProductList.vue` 展示缩略图列与上传按钮（`v-auth` 受权限控制），`order.api.ts` 通过 `defHttp.uploadFile` 调用。
+
 ## 四、接口与权限设计
 
 所有接口经网关 `/jeecgboot` 代理，携带 `X-Access-Token`；按钮权限由后端 `@RequiresPermissions` 与前端 `v-auth` 双向校验，权限定义见 `sql/init.sql` 与 `sql/order-permissions.sql`。新增权限入库后须清理 Redis `shiro:cache:*authorizationCache*`，否则接口仍返回 510。
@@ -191,6 +202,7 @@ return 1
 | GET | `/order/product/list` | `order:product:list` | FR-01 |
 | GET | `/order/product/queryById/{id}` | `order:product:detail` | FR-02 |
 | GET | `/order/product/cache/stats` | `order:product:cacheStats` | FR-03 |
+| POST | `/order/product/uploadImage`（multipart：`productId`、`file`） | `order:product:uploadImage` | FR-29（拓展） |
 | POST / PUT / DELETE | `/order/product/add`、`/edit`、`/delete/{id}` | `order:product:add/edit/delete` | FR-01/04 |
 | GET | `/order/order/list` | `order:order:list` | FR-13 |
 | GET | `/order/order/export` | `order:order:export` | FR-14 |
@@ -219,6 +231,7 @@ return 1
 | FR-15 ～ FR-18 | `OrderEventPublisher`、`OrderEventConsumer`、`OrderDlqRetryService`、`OrdMessageLogMapper` | PENDING→SENT→CONSUMED、重投、重复投递不重复通知 |
 | FR-19、FR-20、FR-21、FR-22、FR-23 | `OrderJobHandler`、4 个 Mapper 聚合 SQL | xxl-job 手动触发后核对关单/对账 DIFF/重发/告警 |
 | FR-24、FR-26、FR-27、FR-28 | `OrderTraceFilter`、`OrderExceptionAdvice`、`scripts/*`、`docs/TROUBLESHOOTING.md` | 响应带 traceId、单测 9/9、回归 19/19、压测与故障演练 |
+| FR-29 | `MinioConfig`、`MinioService`、`OrdProductController`、`OrdProductList.vue` | 上传后 `image_url` 写入且匿名 GET 可读；非图片/超 5MB 返回 400；替换与删除清理旧对象 |
 
 ## 六、关键设计权衡与风险
 
@@ -227,10 +240,11 @@ return 1
 3. **缓存一致性**：采用写后删缓存而非双写，避免并发写导致脏数据；极端并发下允许一次回源读旧值后被后续删除修正。
 4. **对账口径**：仅统计有效订单（排除 `CANCELLED` / `TIMEOUT`）的明细金额与 `ORDER_DEDUCT` 流水金额；差异记录为 `DIFF` 供人工排查，不自动篡改业务数据。
 5. **权限生效**：新增权限后需清理 Redis Shiro 授权缓存，属于运维必做步骤，已写入排障手册与提交门禁。
+6. **对象存储许可**：选用 MinIO AGPLv3 社区版 `RELEASE.2025-04-22T22-12-26Z`，避免新版 AIStor 无许可证时 S3 操作返回 403；不切换平台底座 `uploadType`，只在商品业务中独立使用 MinIO。
 
 ## 七、部署与验收门禁
 
 - 初始化：`scripts/init-db.bat` 导入 `sql/init.sql` + `sql/order-tables.sql`；`scripts/import-nacos-config.bat` 导入 `jeecg-dev.yaml`；`-Dfile.encoding=UTF-8` 统一编码。
-- 启动顺序：Nacos → System(7001) → Demo(7002) → Gateway(9999) → xxl-job-admin(9080) → 前端(3100)。
+- 启动顺序：Nacos → System(7001) → Demo(7002) → Gateway(9999) → xxl-job-admin(9080) → MinIO(9000/9001，拓展) → 前端(3100)。
 - 门禁：后端编译通过、业务模块单测 9/9、前端构建通过、`scripts/api-regression.ps1` 19/19 PASS；压测与故障注入按 `scripts/stress-test.ps1`、`scripts/fault-inject.ps1` 执行并留档。
 - 详细接口见 `docs/API-CONTRACT.md`，逐步实现见 `docs/TASK-CARDS.md`，本地环境见 `docs/LOCAL-SETUP.md`，排障见 `docs/TROUBLESHOOTING.md`。

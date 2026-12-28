@@ -42,3 +42,13 @@
 
 - 查：`sys_gateway_route`、Redis `sys:cache:cloud:gateway_routes`、Nacos 服务列表
 - 修复：严格按 System(7001) → Demo(7002) → Gateway(9999) 顺序启动；Gateway 早于 System 会 404，早于 Demo 注册完成会 503
+
+## 商品图片上传失败（MinIO）
+
+- 现象：上传接口返回「图片上传失败」或前端图片不显示。
+- 排查顺序：
+  1. 确认 `scripts\start-minio.bat` 已启动，`http://localhost:9000/minio/health/live` 返回 200，控制台 `http://localhost:9001` 可登录。
+  2. 确认 Nacos `jeecg-dev.yaml` 的 `minio.endpoint/access-key/secret-key/bucket` 与启动账号一致（默认 `minioadmin / minioadmin123`，桶 `order-product`）。
+  3. 查看 Demo 启动日志中 `MinIO bucket ready` 或 `MinIO bucket init skipped`；若跳过，多为 MinIO 晚于 Demo 启动，重启 Demo 即可建桶。
+  4. 检查文件类型是否为 `image/*` 且不超过 5MB；检查 `ord_product.image_url` 是否已写入，直接浏览器打开该 URL 验证桶只读策略。
+  5. 若使用新版 AIStor 二进制出现 `license is not installed`，改用 `RELEASE.2025-04-22T22-12-26Z` AGPLv3 社区版或申请免费许可证。

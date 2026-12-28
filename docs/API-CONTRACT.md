@@ -36,6 +36,7 @@
 | POST | `/order/message/retry/{messageId}` | `order:message:retry` | Day6 单条消息补偿重投 |
 | POST | `/order/order/dlq/retry?max=10` | `order:order:dlqRetry` | Day6 死信与本地消息表补偿 |
 | GET | `/order/reconcile/list` | `order:reconcile:list` | Day7 对账记录（含差额与 `DIFF` 标记） |
+| POST | `/order/product/uploadImage`（multipart：`productId`、`file`） | `order:product:uploadImage` | 拓展：MinIO 商品图片上传与旧对象清理 |
 
 新增接口须同步更新本文件与 `sys_permission`，并为新角色授权；加完权限后清 Redis `shiro:cache:*authorizationCache*`。
 完整基线契约（含 4 个 xxl-job 任务与工程脚本）见 `prd` 分支的 `docs/API-CONTRACT.md`。
