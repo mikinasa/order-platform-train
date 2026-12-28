@@ -24,6 +24,7 @@ VALUES
 ('order_order_export', 'order_order_menu', '导出订单CSV', NULL, NULL, 0, 2, 'order:order:export', '0', 9.00, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),
 ('order_order_traces', 'order_order_menu', '状态轨迹', NULL, NULL, 0, 2, 'order:order:traces', '0', 10.00, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),
 ('order_product_cache_stats', 'order_product_menu', '缓存命中率', NULL, NULL, 0, 2, 'order:product:cacheStats', '0', 11.00, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),
+('order_product_uploadImage', 'order_product_menu', '上传商品图片', NULL, NULL, 0, 2, 'order:product:uploadImage', '0', 12.00, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),
 ('order_stock_menu', 'order_root', '库存流水', '/order/OrdStockLogList', 'order/OrdStockLogList', 1, 1, 'order:stock:list', '0', 3.00, 'ant-design:database-outlined', 1, 0, '库存扣减与回滚流水', 'admin', NOW(), 0, 0, '1'),
 ('order_reconcile_menu', 'order_root', '对账记录', '/order/OrdReconcileList', 'order/OrdReconcileList', 1, 1, 'order:reconcile:list', '0', 4.00, 'ant-design:reconciliation-outlined', 1, 0, '订单与库存流水金额对账', 'admin', NOW(), 0, 0, '1'),
 ('order_message_menu', 'order_root', '消息运维', '/order/OrdMessageList', 'order/OrdMessageList', 1, 1, 'order:message:list', '0', 5.00, 'ant-design:message-outlined', 1, 0, '本地消息表与死信重投', 'admin', NOW(), 0, 0, '1'),

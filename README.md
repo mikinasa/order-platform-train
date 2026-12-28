@@ -2,7 +2,7 @@
 
 面向 12 天 Java 全栈实战实训：基于 JeecgBoot 3.9.6 微服务版裁剪改造，老师把架构、环境、权限底座和业务骨架固化在本仓库，学生从 `main` 拉出个人分支，**不搭架子、直接写业务**，最终交付一个可演示、可压测、可写进简历的完整项目。
 
-技术栈：JDK 17 · Spring Boot 4.1.0 · Spring Cloud 2025.1.2 · Spring Cloud Alibaba 2025.1.0.0（Nacos 3.2.2）· MyBatis-Plus + Druid · Apache Shiro + JWT · Redis · RabbitMQ · xxl-job · Vue3 + TypeScript + Vite + Ant Design Vue + Pinia · MySQL 8
+技术栈：JDK 17 · Spring Boot 4.1.0 · Spring Cloud 2025.1.2 · Spring Cloud Alibaba 2025.1.0.0（Nacos 3.2.2）· MyBatis-Plus + Druid · Apache Shiro + JWT · Redis · RabbitMQ · xxl-job · MinIO（拓展）· Vue3 + TypeScript + Vite + Ant Design Vue + Pinia · MySQL 8
 
 教学精简版：仅保留登录/RBAC、数据字典、操作日志、代码生成器、Feign、Swagger、动态路由、Redis、RabbitMQ、xxl-job 与 `ord_*` 业务主线；已移除积木报表、ChatBI、AI RAG/AI 应用平台、低代码在线表单/报表、Quartz、第三方登录/OAuth2、对象存储/云厂商 SDK、官方示例与演示菜单，前端同步移除 AI 助手与示例页面。平台底座表作为黑盒，不要求学生记忆。
 
@@ -39,6 +39,7 @@ scripts\start-middleware.bat  :: 按本机路径拉起 Redis / RabbitMQ / Nacos 
 | 4 | `JeecgGatewayApplication`（`jeecg-cloud-gateway`） | 9999 | 统一网关、JWT 鉴权、动态路由（须在 System 之后启动） |
 | 5 | `XxlJobAdminApplication`（`jeecg-cloud-xxljob`） | 9080 | 调度中心，内置且已指向 `orderplatform` |
 | 6 | `jeecgboot-vue3`：`pnpm install && pnpm dev` | 3100 | 前端管理后台 |
+| 7 | `scripts\start-minio.bat`（拓展） | 9000 / 9001 | MinIO 对象存储，商品图片上传与展示 |
 
 访问入口：
 
@@ -47,6 +48,7 @@ scripts\start-middleware.bat  :: 按本机路径拉起 Redis / RabbitMQ / Nacos 
 | 前端 `http://localhost:3100` | admin / admin123 |
 | Nacos 控制台 `http://localhost:18080` | 默认未开启鉴权 |
 | RabbitMQ `http://localhost:15672` | admin / admin123 |
+| MinIO 控制台 `http://localhost:9001` | minioadmin / minioadmin123 |
 | xxl-job `http://localhost:9080/` | admin / admin123 |
 
 ## 三、仓库结构与已打通能力

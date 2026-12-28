@@ -37,6 +37,9 @@ public class OrdProduct extends JeecgEntity {
     @Schema(description = "可售库存")
     private Integer stock;
 
+    @Schema(description = "商品图片URL（MinIO）")
+    private String imageUrl;
+
     @Schema(description = "低库存预警阈值")
     private Integer warningStock;
 

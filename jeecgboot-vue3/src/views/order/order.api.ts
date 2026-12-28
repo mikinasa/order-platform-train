@@ -7,6 +7,7 @@ enum Api {
   productEdit = '/order/product/edit',
   productDelete = '/order/product/delete',
   productCacheStats = '/order/product/cache/stats',
+  productUploadImage = '/order/product/uploadImage',
   orderList = '/order/order/list',
   orderQueryById = '/order/order/queryById',
   orderCreate = '/order/order/create',
@@ -33,6 +34,7 @@ export interface OrdProduct {
   price?: number;
   stock?: number;
   warningStock?: number;
+  imageUrl?: string;
   status?: number;
   version?: number;
   createTime?: string;
@@ -77,6 +79,8 @@ export const addProduct = (params: OrdProduct) => defHttp.post({ url: Api.produc
 export const editProduct = (params: OrdProduct) => defHttp.put({ url: Api.productEdit, params });
 export const deleteProduct = (id: string) => defHttp.delete({ url: `${Api.productDelete}/${id}` });
 export const getProductCacheStats = () => defHttp.get({ url: Api.productCacheStats });
+export const uploadProductImage = (productId: string, file: File) =>
+  defHttp.uploadFile<string>({ url: Api.productUploadImage }, { file, filename: file.name, data: { productId } });
 
 export const getOrderList = (params?: Recordable) => defHttp.get({ url: Api.orderList, params });
 export const queryOrderById = (id: string) => defHttp.get({ url: `${Api.orderQueryById}/${id}` });

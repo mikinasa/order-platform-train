@@ -11,6 +11,10 @@
           刷新缓存统计
         </a-button>
       </template>
+      <template #image="{ text }">
+        <img v-if="text" :src="text" alt="商品图片" style="width:48px;height:48px;object-fit:cover;border-radius:4px" />
+        <span v-else>-</span>
+      </template>
       <template #price="{ text }">
         <span>¥{{ Number(text || 0).toFixed(2) }}</span>
       </template>
@@ -57,6 +61,7 @@
         </a-form-item>
       </a-form>
     </a-modal>
+    <input ref="fileInput" type="file" accept="image/*" style="display:none" @change="onImageSelected" />
   </div>
 </template>
 
@@ -71,12 +76,14 @@
     editProduct,
     getProductCacheStats,
     getProductList,
+    uploadProductImage,
     type OrdProduct,
   } from './order.api';
 
   const { createMessage, createConfirm } = useMessage();
 
   const columns: BasicColumn[] = [
+    { title: '图片', dataIndex: 'imageUrl', width: 80, slots: { customRender: 'image' } },
     { title: 'SKU编码', dataIndex: 'skuCode', width: 140 },
     { title: '商品名称', dataIndex: 'name', width: 180, align: 'left' },
     { title: '类目', dataIndex: 'category', width: 100 },
@@ -109,7 +116,7 @@
       api: getProductList,
       columns,
       formConfig: { schemas: searchFormSchema },
-      actionColumn: { width: 160, title: '操作' },
+      actionColumn: { width: 240, title: '操作' },
     },
   });
   const [registerTable, { reload }] = tableContext;
@@ -172,8 +179,39 @@
     modalVisible.value = true;
   }
 
+  const fileInput = ref<HTMLInputElement | null>(null);
+  const uploadTargetId = ref<string>('');
+  const uploading = ref(false);
+
+  function handleUploadImage(record: OrdProduct) {
+    uploadTargetId.value = record.id!;
+    fileInput.value?.click();
+  }
+
+  async function onImageSelected(e: Event) {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file || !uploadTargetId.value) return;
+    try {
+      uploading.value = true;
+      const url = await uploadProductImage(uploadTargetId.value, file);
+      createMessage.success('图片已上传至 MinIO');
+      reload();
+      return url;
+    } finally {
+      uploading.value = false;
+      input.value = '';
+    }
+  }
+
   function getActions(record: OrdProduct) {
     return [
+      {
+        label: uploading.value ? '上传中' : '上传图片',
+        icon: 'ant-design:picture-outlined',
+        auth: 'order:product:uploadImage',
+        onClick: () => handleUploadImage(record),
+      },
       {
         label: '编辑',
         icon: 'ant-design:edit-outlined',

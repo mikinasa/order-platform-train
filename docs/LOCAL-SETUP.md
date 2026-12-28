@@ -92,6 +92,23 @@ JeecgBoot 中执行器由 `jeecg-boot-starter-job` 嵌入业务服务；调度�
 3. 打开 `http://localhost:9080/`（admin / admin123，自动跳转 `/auth/login`）
 4. 执行器管理中添加 AppName = `jeecg-demo`（自动注册），业务服务启动后可见机器地址
 
+## 第 5.5 步：启动 MinIO（对象存储拓展，商品图片上传）
+
+教学使用 MinIO GNU AGPLv3 社区版 `RELEASE.2025-04-22T22-12-26Z`（无需商业许可证；新版 AIStor 需要免费/商业许可）。不需要 Docker：
+
+```bat
+scripts\start-minio.bat
+```
+
+脚本会自动下载 `minio.exe` 到 `_runtime\bin\`，以 `MINIO_ROOT_USER=minioadmin`、`MINIO_ROOT_PASSWORD=minioadmin123` 启动，数据目录 `_runtime\minio-data`。
+
+| 地址 | 说明 |
+| --- | --- |
+| `http://localhost:9000` | S3 API，Java SDK 与图片 URL 访问入口，桶 `order-product` |
+| `http://localhost:9001` | MinIO 控制台，账号 `minioadmin / minioadmin123` |
+
+Nacos `jeecg-dev.yaml` 的 `minio` 节点保存端点与凭据；应用启动时自动建桶并设置 `product/*` 只读策略。
+
 ## 第 6 步：一键启动与联调
 
 装好中间件后，双击 `scripts/start-middleware.bat`（本机路径已预置）拉起未在运行的中间件，再双击 `scripts/start-backend.bat` 自动按 **System(7001) → Demo(7002) → Gateway(9999)** 顺序启动三个后端微服务（已打 jar 前提下）。也可在 IDEA 依次启动 `JeecgSystemCloudApplication` → `JeecgDemoCloudApplication` → `JeecgGatewayApplication`，VM 参数统一加 `-Dfile.encoding=UTF-8 -Dspring.profiles.active=dev -DMYSQL_PASSWORD=<本机MySQL密码>`。

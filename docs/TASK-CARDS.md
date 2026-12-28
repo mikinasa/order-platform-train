@@ -81,6 +81,12 @@
 - 互评清单：事务边界、幂等键设计、缓存一致性、异常处理、日志脱敏、SQL 注入、权限遗漏、测试覆盖率
 - **验收**：至少 2 条有实质内容的 Review 评论并被修复；CI 门禁（编译 + 单测 + 前端构建）全绿；PR 说明含回滚方案
 
+## 拓展任务（加分）· MinIO 商品图片上传
+
+- 需求：为商品增加图片上传与展示，图片存 MinIO 对象存储而非本地磁盘；限制图片格式与 5MB 大小，替换/删除商品时清理旧对象
+- 实现：`minio` 配置与 `MinioService`、`ord_product.image_url`、`POST /order/product/uploadImage`（`order:product:uploadImage`）、前端图片列与上传按钮；按 `scripts/start-minio.bat` 启动 MinIO（9000 API / 9001 控制台）
+- **验收**：上传后 `ord_product.image_url` 写入 MinIO 访问地址且列表显示缩略图；直接访问该 URL 可读取图片；上传非图片或超过 5MB 返回 400；替换图片后旧对象被清理
+
 ## Day 12 · 交付验收与答辩
 
 - 整理从零部署文档、接口契约、架构图、压测报告、回归脚本、故障演练记录、PR 记录

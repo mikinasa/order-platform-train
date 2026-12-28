@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS `ord_product` (
   `price` decimal(10,2) NOT NULL COMMENT '单价',
   `stock` int NOT NULL DEFAULT '0' COMMENT '可售库存',
   `warning_stock` int NOT NULL DEFAULT '10' COMMENT '低库存预警阈值',
+  `image_url` varchar(512) DEFAULT NULL COMMENT '商品图片URL（MinIO）',
   `status` tinyint NOT NULL DEFAULT '1' COMMENT '1上架 0下架',
   `version` int NOT NULL DEFAULT '0' COMMENT '乐观锁版本号',
   `create_by` varchar(32) DEFAULT NULL,
