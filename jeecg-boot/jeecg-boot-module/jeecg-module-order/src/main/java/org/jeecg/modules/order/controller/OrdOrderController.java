@@ -51,8 +51,8 @@ public class OrdOrderController extends JeecgController<OrdOrder, IOrdOrderServi
     }
 
     // TODO Day3: 增加 GET /items/{orderNo}、POST /pay/{orderNo}、POST /cancel/{orderNo}（状态机 + 库存流水）
-    // TODO Day4: 增加 POST /flash（Redis + Lua 原子预扣库存）
-    // TODO Day5: 增加 POST /dlq/retry（死信队列与本地消息表补偿）
+    // TODO Day2: 增加 POST /flash（Redis + Lua 原子预扣库存）
+    // TODO Day6: 增加 POST /dlq/retry（死信队列与本地消息表补偿）
 
     private String currentUser() {
         LoginUser loginUser = (LoginUser) SecurityUtils.getSubject().getPrincipal();

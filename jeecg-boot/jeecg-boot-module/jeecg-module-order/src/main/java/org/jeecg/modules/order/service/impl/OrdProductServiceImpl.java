@@ -30,5 +30,5 @@ public class OrdProductServiceImpl extends ServiceImpl<OrdProductMapper, OrdProd
     }
 
     // TODO Day2: 接入 Redis 缓存（TTL 抖动、空值防穿透、互斥锁防击穿）与 Lua 原子预扣库存
-    // TODO Day3: 扣减/回滚库存时写 ord_stock_log，并在写操作后清理缓存
+    // TODO Day4: 扣减/回滚库存时写 ord_stock_log，并在写操作后清理缓存
 }

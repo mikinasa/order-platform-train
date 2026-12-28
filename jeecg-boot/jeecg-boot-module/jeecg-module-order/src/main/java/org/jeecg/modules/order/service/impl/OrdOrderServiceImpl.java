@@ -83,7 +83,7 @@ public class OrdOrderServiceImpl extends ServiceImpl<OrdOrderMapper, OrdOrder> i
     }
 
     private void publishAfterCommit(OrderCreatedEvent event) {
-        // TODO Day5: 事务内写本地消息表 ord_message_log(PENDING)，改为可靠消息 + 补偿重投
+        // TODO Day6: 事务内写本地消息表 ord_message_log(PENDING)，改为可靠消息 + 补偿重投
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
@@ -103,5 +103,5 @@ public class OrdOrderServiceImpl extends ServiceImpl<OrdOrderMapper, OrdOrder> i
     }
 
     // TODO Day3: 状态机校验、支付、取消回滚库存并写 ord_stock_log
-    // TODO Day4: flashOrder 抢购下单，Redis + Lua 原子预扣 + 失败补偿
+    // TODO Day2: flashOrder 抢购下单，Redis + Lua 原子预扣 + 失败补偿
 }

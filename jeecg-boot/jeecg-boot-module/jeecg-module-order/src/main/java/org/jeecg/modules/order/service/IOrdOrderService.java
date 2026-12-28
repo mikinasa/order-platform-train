@@ -12,5 +12,5 @@ public interface IOrdOrderService extends IService<OrdOrder> {
     OrdOrderItem getOrderItem(String orderNo);
 
     // TODO Day3: transitionStatus / pay / cancel（状态机校验 + 库存回滚 + 流水）
-    // TODO Day4: flashOrder（Redis + Lua 原子预扣）
+    // TODO Day2: flashOrder（Redis + Lua 原子预扣）
 }

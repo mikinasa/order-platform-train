@@ -9,5 +9,5 @@ public interface IOrdProductService extends IService<OrdProduct> {
     boolean deductStock(String productId, Integer quantity);
 
     // TODO Day2: getDetailCached / evictCache / tryPreDeductRedis / compensateRedisStock
-    // TODO Day3: deductStockWithLog / rollbackStockWithLog（写 ord_stock_log）
+    // TODO Day4: deductStockWithLog / rollbackStockWithLog（写 ord_stock_log）
 }

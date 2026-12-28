@@ -6,5 +6,5 @@ import org.jeecg.modules.order.entity.OrdReconcileRecord;
 
 @Mapper
 public interface OrdReconcileRecordMapper extends BaseMapper<OrdReconcileRecord> {
-    // TODO Day5: 按 biz_date 唯一键 upsert 对账结果
+    // TODO Day7: 按 biz_date 唯一键 upsert 对账结果
 }

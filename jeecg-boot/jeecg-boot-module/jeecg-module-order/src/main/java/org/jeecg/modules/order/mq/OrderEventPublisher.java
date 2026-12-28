@@ -17,6 +17,6 @@ public class OrderEventPublisher {
         rabbitTemplate.convertAndSend(OrderRabbitConfig.ORDER_EXCHANGE,
                 OrderRabbitConfig.ORDER_CREATED_KEY, event, new CorrelationData(event.messageId()));
         log.info("[MQ] published: orderNo={}, messageId={}", event.orderNo(), event.messageId());
-        // TODO Day5: ConfirmCallback / ReturnCallback + 本地消息表状态流转，发布失败保留 PENDING 供补偿
+        // TODO Day6: ConfirmCallback / ReturnCallback + 本地消息表状态流转，发布失败保留 PENDING 供补偿
     }
 }

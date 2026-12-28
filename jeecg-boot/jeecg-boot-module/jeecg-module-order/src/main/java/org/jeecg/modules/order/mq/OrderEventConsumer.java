@@ -37,7 +37,7 @@ public class OrderEventConsumer {
             channel.basicAck(tag, false);
         } catch (Exception e) {
             log.error("[MQ] consume failed: messageId={}", event.messageId(), e);
-            // TODO Day5: 消费端事务化幂等（ord_message_log）+ basicNack 入死信队列 + 人工重投
+            // TODO Day6: 消费端事务化幂等（ord_message_log）+ basicNack 入死信队列 + 人工重投
             channel.basicNack(tag, false, false);
         }
     }

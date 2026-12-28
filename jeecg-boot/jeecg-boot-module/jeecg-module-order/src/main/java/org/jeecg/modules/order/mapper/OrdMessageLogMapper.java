@@ -12,5 +12,5 @@ public interface OrdMessageLogMapper extends BaseMapper<OrdMessageLog> {
             + "VALUES(#{id}, #{messageId}, #{topic}, #{status}, NOW())")
     int insertIfAbsent(OrdMessageLog log);
 
-    // TODO Day5: markSent / markConsumed / increaseRetry / findPending（本地消息表补偿）
+    // TODO Day6: markSent / markConsumed / increaseRetry / findPending（本地消息表补偿）
 }

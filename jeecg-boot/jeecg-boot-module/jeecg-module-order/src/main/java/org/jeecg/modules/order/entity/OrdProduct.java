@@ -13,7 +13,7 @@ import java.math.BigDecimal;
 
 /**
  * 商品 SKU
- * TODO Day4 学生任务：接入 Redis 缓存，抢购场景改用 Redis + Lua 原子预扣库存
+ * TODO Day2 学生任务：接入 Redis 缓存，抢购场景改用 Redis + Lua 原子预扣库存
  */
 @Data
 @EqualsAndHashCode(callSuper = false)
