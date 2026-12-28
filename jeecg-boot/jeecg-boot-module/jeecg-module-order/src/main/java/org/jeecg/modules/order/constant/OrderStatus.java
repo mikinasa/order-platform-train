@@ -1,5 +1,6 @@
 package org.jeecg.modules.order.constant;
 
+/** 订单状态常量（基座） */
 public final class OrderStatus {
     public static final String CREATED = "CREATED";
     public static final String PAID = "PAID";
@@ -10,17 +11,5 @@ public final class OrderStatus {
 
     private OrderStatus() {}
 
-    public static boolean canTransition(String from, String to) {
-        if (from == null || to == null || from.equals(to)) return false;
-        return switch (from) {
-            case CREATED -> PAID.equals(to) || CANCELLED.equals(to) || TIMEOUT.equals(to);
-            case PAID -> SHIPPED.equals(to) || CANCELLED.equals(to);
-            case SHIPPED -> COMPLETED.equals(to);
-            default -> false;
-        };
-    }
-
-    public static boolean isTerminal(String status) {
-        return COMPLETED.equals(status) || CANCELLED.equals(status) || TIMEOUT.equals(status);
-    }
+    // TODO Day3: 实现 canTransition(from, to) 与 isTerminal(status)，禁止非法状态流转
 }

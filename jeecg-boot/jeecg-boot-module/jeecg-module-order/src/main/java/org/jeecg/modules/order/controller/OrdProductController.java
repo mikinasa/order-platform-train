@@ -36,11 +36,12 @@ public class OrdProductController extends JeecgController<OrdProduct, IOrdProduc
         return Result.OK(ordProductService.page(new Page<>(pageNo, pageSize), qw));
     }
 
-    @Operation(summary = "商品详情（Redis 缓存）")
+    @Operation(summary = "商品详情")
     @GetMapping("/queryById/{id}")
     @RequiresPermissions("order:product:detail")
     public Result<OrdProduct> queryById(@PathVariable String id) {
-        return Result.OK(ordProductService.getDetailCached(id));
+        // TODO Day2: 接入 Redis 缓存（TTL 抖动、空值防穿透、互斥锁防击穿）
+        return Result.OK(ordProductService.getById(id));
     }
 
     @Operation(summary = "新增商品")
@@ -60,7 +61,7 @@ public class OrdProductController extends JeecgController<OrdProduct, IOrdProduc
     @AutoLog(value = "商品-编辑", operateType = 3)
     public Result<String> edit(@RequestBody OrdProduct product) {
         ordProductService.updateById(product);
-        ordProductService.evictCache(product.getId());
+        // TODO Day2: 写操作后删除详情缓存与库存缓存
         return Result.OK("修改成功");
     }
 
@@ -70,7 +71,6 @@ public class OrdProductController extends JeecgController<OrdProduct, IOrdProduc
     @AutoLog(value = "商品-删除", operateType = 4)
     public Result<String> delete(@PathVariable String id) {
         ordProductService.removeById(id);
-        ordProductService.evictCache(id);
         return Result.OK("删除成功");
     }
 }

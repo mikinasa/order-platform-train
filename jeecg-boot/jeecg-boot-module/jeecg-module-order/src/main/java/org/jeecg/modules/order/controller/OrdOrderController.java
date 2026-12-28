@@ -12,7 +12,6 @@ import org.jeecg.common.aspect.annotation.AutoLog;
 import org.jeecg.common.system.base.controller.JeecgController;
 import org.jeecg.common.system.vo.LoginUser;
 import org.jeecg.modules.order.entity.OrdOrder;
-import org.jeecg.modules.order.mq.OrderDlqRetryService;
 import org.jeecg.modules.order.service.IOrdOrderService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
@@ -24,8 +23,6 @@ public class OrdOrderController extends JeecgController<OrdOrder, IOrdOrderServi
 
     @Autowired
     private IOrdOrderService ordOrderService;
-    @Autowired
-    private OrderDlqRetryService orderDlqRetryService;
 
     @Operation(summary = "订单分页列表")
     @GetMapping("/list")
@@ -44,13 +41,6 @@ public class OrdOrderController extends JeecgController<OrdOrder, IOrdOrderServi
         return Result.OK(ordOrderService.getById(id));
     }
 
-    @Operation(summary = "订单明细")
-    @GetMapping("/items/{orderNo}")
-    @RequiresPermissions("order:order:detail")
-    public Result<?> items(@PathVariable String orderNo) {
-        return Result.OK(ordOrderService.getOrderItem(orderNo));
-    }
-
     @Operation(summary = "创建订单（幂等）")
     @PostMapping("/create")
     @RequiresPermissions("order:order:create")
@@ -60,37 +50,9 @@ public class OrdOrderController extends JeecgController<OrdOrder, IOrdOrderServi
                 request.quantity(), request.requestId()));
     }
 
-    @Operation(summary = "抢购下单（Redis+Lua 预扣库存）")
-    @PostMapping("/flash")
-    @RequiresPermissions("order:order:flash")
-    @AutoLog(value = "订单-抢购", operateType = 2)
-    public Result<String> flash(@RequestBody CreateOrderRequest request) {
-        return Result.OK(ordOrderService.flashOrder(currentUser(), request.productId(),
-                request.quantity(), request.requestId()));
-    }
-
-    @Operation(summary = "模拟支付")
-    @PostMapping("/pay/{orderNo}")
-    @RequiresPermissions("order:order:pay")
-    public Result<String> pay(@PathVariable String orderNo) {
-        ordOrderService.pay(orderNo);
-        return Result.OK("PAID");
-    }
-
-    @Operation(summary = "取消订单并回滚库存")
-    @PostMapping("/cancel/{orderNo}")
-    @RequiresPermissions("order:order:cancel")
-    public Result<String> cancel(@PathVariable String orderNo) {
-        ordOrderService.cancel(orderNo, "ORDER_ROLLBACK");
-        return Result.OK("CANCELLED");
-    }
-
-    @Operation(summary = "死信队列重投")
-    @PostMapping("/dlq/retry")
-    @RequiresPermissions("order:order:dlqRetry")
-    public Result<Integer> retryDlq(@RequestParam(name = "max", defaultValue = "10") Integer max) {
-        return Result.OK(orderDlqRetryService.retry(max));
-    }
+    // TODO Day3: 增加 GET /items/{orderNo}、POST /pay/{orderNo}、POST /cancel/{orderNo}（状态机 + 库存流水）
+    // TODO Day4: 增加 POST /flash（Redis + Lua 原子预扣库存）
+    // TODO Day5: 增加 POST /dlq/retry（死信队列与本地消息表补偿）
 
     private String currentUser() {
         LoginUser loginUser = (LoginUser) SecurityUtils.getSubject().getPrincipal();

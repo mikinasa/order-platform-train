@@ -92,8 +92,6 @@ CREATE TABLE IF NOT EXISTS `ord_message_log` (
   `message_id` varchar(64) NOT NULL COMMENT '消息唯一ID（消费端幂等键）',
   `topic` varchar(64) DEFAULT NULL,
   `status` varchar(32) DEFAULT NULL,
-  `payload` text COMMENT '本地消息体JSON，供补偿重投',
-  `retry_count` int DEFAULT '0' COMMENT '重投次数',
   `create_by` varchar(32) DEFAULT NULL,
   `create_time` datetime DEFAULT NULL,
   `update_by` varchar(32) DEFAULT NULL,

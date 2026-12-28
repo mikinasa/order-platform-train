@@ -5,10 +5,12 @@ import org.jeecg.modules.order.entity.OrdOrder;
 import org.jeecg.modules.order.entity.OrdOrderItem;
 
 public interface IOrdOrderService extends IService<OrdOrder> {
+
+    /** 创建订单：requestId 幂等 + 条件扣库存 + 发布订单创建事件 */
     String createOrder(String userId, String productId, Integer quantity, String requestId);
-    String flashOrder(String userId, String productId, Integer quantity, String requestId);
-    void transitionStatus(String orderNo, String targetStatus, String expectedCurrent);
-    void pay(String orderNo);
-    void cancel(String orderNo, String bizType);
+
     OrdOrderItem getOrderItem(String orderNo);
+
+    // TODO Day3: transitionStatus / pay / cancel（状态机校验 + 库存回滚 + 流水）
+    // TODO Day4: flashOrder（Redis + Lua 原子预扣）
 }

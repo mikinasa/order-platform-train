@@ -3079,11 +3079,7 @@ VALUES
 ('order_product_delete', 'order_product_menu', '商品删除', NULL, NULL, 0, 2, 'order:product:delete', '0', NULL, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),
 ('order_product_detail', 'order_product_menu', '商品详情', NULL, NULL, 0, 2, 'order:product:detail', '0', NULL, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),
 ('order_order_create', 'order_order_menu', '创建订单', NULL, NULL, 0, 2, 'order:order:create', '0', NULL, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),
-('order_order_detail', 'order_order_menu', '订单详情', NULL, NULL, 0, 2, 'order:order:detail', '0', NULL, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),
-('order_order_pay', 'order_order_menu', '模拟支付', NULL, NULL, 0, 2, 'order:order:pay', '0', 3.00, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),
-('order_order_cancel', 'order_order_menu', '取消订单', NULL, NULL, 0, 2, 'order:order:cancel', '0', 4.00, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),
-('order_order_flash', 'order_order_menu', '抢购下单', NULL, NULL, 0, 2, 'order:order:flash', '0', 5.00, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),
-('order_order_dlq_retry', 'order_order_menu', '死信重投', NULL, NULL, 0, 2, 'order:order:dlqRetry', '0', 6.00, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1');
+('order_order_detail', 'order_order_menu', '订单详情', NULL, NULL, 0, 2, 'order:order:detail', '0', NULL, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1');
 
 -- 授权给 JeecgBoot 管理员角色（admin 账号默认拥有全部权限，此处便于其他角色分配）
 INSERT IGNORE INTO `sys_role_permission` (`id`, `role_id`, `permission_id`, `operate_date`)
@@ -3101,8 +3097,3 @@ INSERT INTO `sys_role_permission` (`id`, `role_id`, `permission_id`, `data_rule_
 INSERT INTO `sys_user_role` (`id`, `user_id`, `role_id`, `tenant_id`) VALUES ('sur_pm_zhangsan', '3d464b4ea0d2491aab8a7bde74c57e95', '2026122800000000001', 0);
 INSERT INTO `sys_user_role` (`id`, `user_id`, `role_id`, `tenant_id`) VALUES ('sur_os_ceshi', '1714471285016895490', '2026122800000000002', 0);
 
--- ---------- baseline jobs & extra grants ----------
-INSERT INTO `xxl_job_info` (`id`, `job_group`, `job_desc`, `add_time`, `update_time`, `author`, `alarm_email`, `schedule_type`, `schedule_conf`, `misfire_strategy`, `executor_route_strategy`, `executor_handler`, `executor_param`, `executor_block_strategy`, `executor_timeout`, `executor_fail_retry_count`, `glue_type`, `glue_source`, `glue_remark`, `glue_updatetime`, `child_jobid`, `trigger_status`, `trigger_last_time`, `trigger_next_time`) VALUES (101, 3, '超时未支付订单自动关单', NOW(), NOW(), 'admin', '', 'CRON', '0 0/5 * * * ?', 'DO_NOTHING', 'FIRST', 'closeTimeoutOrderJob', '30', 'SERIAL_EXECUTION', 0, 0, 'BEAN', '', '', NOW(), '', 1, 0, 0),
-(102, 3, '订单日终对账', NOW(), NOW(), 'admin', '', 'CRON', '0 0 2 * * ?', 'DO_NOTHING', 'FIRST', 'dailyReconcileJob', '', 'SERIAL_EXECUTION', 0, 0, 'BEAN', '', '', NOW(), '', 0, 0, 0),
-(103, 3, '本地消息表待发重投', NOW(), NOW(), 'admin', '', 'CRON', '0 0/2 * * * ?', 'DO_NOTHING', 'FIRST', 'retryPendingMessageJob', '20', 'SERIAL_EXECUTION', 0, 0, 'BEAN', '', '', NOW(), '', 1, 0, 0);
-INSERT INTO `sys_role_permission` (`id`, `role_id`, `permission_id`, `operate_date`) VALUES ('srp_os_pay', '2026122800000000002', 'order_order_pay', NOW()), ('srp_os_cancel', '2026122800000000002', 'order_order_cancel', NOW()), ('srp_os_flash', '2026122800000000002', 'order_order_flash', NOW()), ('srp_os_dlq_retry', '2026122800000000002', 'order_order_dlq_retry', NOW());

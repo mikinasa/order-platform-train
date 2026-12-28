@@ -6,6 +6,12 @@
 
 教学精简版：仅保留登录/RBAC、数据字典、操作日志、代码生成器、Feign、Swagger、动态路由、Redis、RabbitMQ、xxl-job 与 `ord_*` 业务主线；已移除积木报表、ChatBI、AI RAG/AI 应用平台、低代码在线表单/报表、Quartz、第三方登录/OAuth2、对象存储/云厂商 SDK、官方示例与演示菜单，前端同步移除 AI 助手与示例页面。平台底座表作为黑盒，不要求学生记忆。
 
+## 分支说明（实训）
+
+- `main`：学员起点基座，保留可启动的瘦身后平台底座、SQL 建表、登录/RBAC、商品与订单空接口和 `TODO DayN` 入口；每日任务见 `docs/TASK-CARDS.md`
+- `prd`：完整参考项目，含订单状态机、库存流水、Redis 缓存与 Lua 原子预扣、RabbitMQ 可靠消息与本地消息表、xxl-job 三个真实任务、单元测试与完整前端页面，用于课堂演示与对照开发
+- 学员分支：`dev/<姓名>`，从 `main` 切出，操作见 `docs/BRANCH-GUIDE.md`
+
 ## 一、老师准备（开班前一次）
 
 1. 在 Git 平台创建私有仓库，本目录推送到 `main`，打 `scaffold-v1` tag；开启 `main` 分支保护（禁止直接 push、PR 需老师批准）
