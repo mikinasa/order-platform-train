@@ -67,6 +67,8 @@ scripts\start-middleware.bat  :: 按本机路径拉起 Redis / RabbitMQ / Nacos 
 
 代码中所有 `TODO DayN` 就是学生的任务入口，配合 `docs/TASK-CARDS.md` 使用。
 
+需求与设计文档：`docs/REQUIREMENTS.md`（业务方提出的模拟需求，FR-01～FR-28）与 `docs/DESIGN.md`（技术选型、表结构、接口与逐条实现方案），与 `docs/TASK-CARDS.md` 配套使用。
+
 ## 四、学生开发流程
 
 详见 `docs/BRANCH-GUIDE.md`。简述：Fork 老师仓库 → 建 `dev/<姓名>` 分支 → 按任务卡逐日开发并每天提交 → 提 PR 由老师验收。
