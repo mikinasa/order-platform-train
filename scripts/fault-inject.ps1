@@ -1,4 +1,4 @@
-param([string]$MysqlPwd = '', [string]$Mode = 'all')
+﻿param([string]$MysqlPwd = '', [string]$Mode = 'all')
 . (Join-Path $PSScriptRoot 'common.ps1')
 if (-not $MysqlPwd) { $MysqlPwd = Read-Host 'MySQL root password' }
 $env:MYSQL_PWD = $MysqlPwd
@@ -34,8 +34,8 @@ if ($Mode -in @('lowstock', 'all')) {
 
 if ($Mode -in @('dlq', 'all')) {
   $auth = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('admin:admin123'))
-  $evt = @{ messageId='fault-dlq'; orderNo='FAULT-1'; userId='admin'; productId='100004'; quantity=1 } | ConvertTo-Json -Compress
-  $body = @{ properties=@{ content_type='application/json' }; payload=$evt } | ConvertTo-Json -Depth 4 -Compress
-  $r = Invoke-WebRequest -UseBasicParsing -Method Post -Uri 'http://localhost:15672/api/queues/%2F/order.dlx.queue/publish' -Headers @{ Authorization = ('Basic ' + $auth) } -Body $body -ContentType 'application/json'
+  $evt = @{ messageId='fault-dlq-' + [Guid]::NewGuid().ToString('N'); orderNo='FAULT-1'; userId='admin'; productId='100004'; quantity=1 } | ConvertTo-Json -Compress
+  $body = @{ properties=@{ content_type='application/json' }; routing_key='order.dlx'; payload=$evt; payload_encoding='string' } | ConvertTo-Json -Depth 4 -Compress
+  $r = Invoke-WebRequest -UseBasicParsing -Method Post -Uri 'http://localhost:15672/api/exchanges/%2F/order.dlx.exchange/publish' -Headers @{ Authorization = ('Basic ' + $auth) } -Body $body -ContentType 'application/json'
   Write-Output ("[INJECT] dlq message status=" + $r.StatusCode + " (run /order/order/dlq/retry)")
 }
