@@ -1,4 +1,4 @@
-# 订单履约实训接口契约（prd 生产级基线 v3）
+# 订单履约实训接口契约（prd 生产级基线 v3；extend 方案A v4）
 
 所有业务接口经网关 `/jeecgboot` 代理转发，请求头携带 `X-Access-Token`；响应头与异常响应体均带 `X-Trace-Id`。
 
@@ -30,11 +30,25 @@
 | POST | `/order/order/complete/{orderNo}` | `order:order:complete` | 完成 `SHIPPED → COMPLETED` |
 | POST | `/order/order/cancel/{orderNo}` | `order:order:cancel` | 取消并回滚库存 + `ord_stock_log` |
 | POST | `/order/order/dlq/retry?max=10` | `order:order:dlqRetry` | 死信队列重投 + 本地消息表 `PENDING` 重发 |
+| POST | `/order/order/createBatch` | `order:order:createBatch` | **extend**：多明细批量下单（地址快照 + 优惠券 + 多SKU事务），`@RateLimit(order_batch, 30/60s)` |
 创建/抢购订单请求体（`@Valid` 校验）：
 
 ```json
 { "productId": "100001", "quantity": 1, "requestId": "前端生成的UUID" }
 ```
+
+批量下单请求体（`extend`）：
+
+```json
+{
+  "addressId": "addr-default-admin",
+  "couponId": "cu-admin-100-20",
+  "requestId": "前端生成的UUID",
+  "items": [{ "productId": "100001", "quantity": 2 }, { "productId": "100002", "quantity": 1 }]
+}
+```
+
+响应返回 `orderNo`；事务内合并同 SKU、逐 SKU 条件扣库存并写多条 `ord_order_item` / `ord_stock_log`，核销优惠券，清理已结算购物车商品，写 `ord_message_log(PENDING)` 与 `ord_audit_log`。
 
 ## 库存 / 对账 / 消息运维
 
@@ -44,6 +58,33 @@
 | GET | `/order/reconcile/list?status=` | `order:reconcile:list` | 对账记录（`orderAmount` / `stockAmount` / `diffAmount` / `SUCCESS|DIFF`） |
 | GET | `/order/message/list?status=&messageId=` | `order:message:list` | 本地消息表查询（PENDING / SENT / CONSUMED + retryCount） |
 | POST | `/order/message/retry/{messageId}` | `order:message:retry` | 按 messageId 单条补偿重投 |
+
+## 方案 A 扩展接口（仅 `extend` 分支）
+
+| 方法 | 路径 | 权限编码 | 说明 |
+| --- | --- | --- | --- |
+| GET | `/order/address/list?pageNo=1&pageSize=10` | `order:address:list` | 收货地址分页 |
+| POST | `/order/address/add` | `order:address:add` | 新增收货地址 |
+| PUT | `/order/address/edit` | `order:address:edit` | 修改收货地址 |
+| DELETE | `/order/address/delete/{id}` | `order:address:delete` | 删除收货地址 |
+| GET | `/order/cart/list?pageNo=1&pageSize=10` | `order:cart:list` | 购物车分页（`selected=1` 表示勾选结算） |
+| POST | `/order/cart/add?productId=&quantity=` | `order:cart:add` | 加入购物车，同商品自动累加 |
+| PUT | `/order/cart/edit` | `order:cart:edit` | 修改数量或勾选状态 |
+| DELETE | `/order/cart/delete/{id}` | `order:cart:delete` | 移除单个购物车项 |
+| DELETE | `/order/cart/clear` | `order:cart:delete` | 清空当前用户购物车 |
+| GET | `/order/coupon/list` | `order:coupon:list` | 可领取优惠券模板（`FIXED` / `PERCENT`） |
+| GET | `/order/coupon/my?status=UNUSED` | `order:coupon:list` | 我的优惠券（含编码、门槛、优惠额） |
+| POST | `/order/coupon/claim/{couponId}` | `order:coupon:claim` | 领取优惠券，`@RateLimit(coupon_claim, 20/60s)` |
+| GET | `/order/refund/list?pageNo=1&pageSize=10&orderNo=&status=` | `order:refund:list` | 售后退款单分页 |
+| POST | `/order/refund/apply` | `order:refund:apply` | 申请整单或部分商品退款，订单进入 `REFUNDING` |
+| POST | `/order/refund/audit` | `order:refund:audit` | 审核通过回滚库存与优惠券并置 `REFUNDED`，驳回恢复订单原状态 |
+| GET | `/order/audit/list?pageNo=1&pageSize=10&bizType=&bizNo=&operator=` | `order:audit:list` | 业务审计日志查询（手机号与地址写前脱敏） |
+
+退款申请体：`{ "orderNo": "ORD...", "productId": "可选", "quantity": 1, "reason": "..." }`；审核体：`{ "refundNo": "RF...", "approve": true, "reason": "..." }`。
+
+`extend` 新增订单状态：`REFUNDING`（退款处理中）、`REFUNDED`（已退款）；`OrderStatus.canTransition()` 统一校验，所有状态流转写 `ord_order_status_log`。
+
+Redis Lua 原子接口限流：`@RateLimit(key, limit, window)`，超限返回 HTTP 429 / `code=429` 并写 `RATE_LIMIT_REJECT` 审计；保护接口包括 `/order/order/create`（60/60s）、`/order/order/flash`（30/60s）、`/order/order/createBatch`（30/60s）、`/order/coupon/claim/{couponId}`（20/60s）。
 
 ## 一致性与异常约定
 
@@ -67,3 +108,4 @@
 - `scripts/api-regression.ps1`：全链路接口回归与 traceId 清单
 - `scripts/stress-test.ps1`：并发梯度压测，输出 `_runtime/stress-report.csv`
 - `scripts/fault-inject.ps1`：PENDING 消息 / 超时订单 / 低库存 / 死信消息造数
+- `scripts/extend-regression.ps1`（`extend` 分支）：方案 A 19 项端到端回归（地址快照、购物车与批量下单、优惠券核销与回退、退款审核、限流与脱敏审计）

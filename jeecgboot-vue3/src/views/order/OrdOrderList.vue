@@ -8,6 +8,9 @@
         <a-button class="ml-2" danger preIcon="ant-design:thunderbolt-outlined" v-auth="'order:order:flash'" @click="handleCreate(true)">
           抢购下单
         </a-button>
+        <a-button class="ml-2" preIcon="ant-design:shopping-cart-outlined" v-auth="'order:order:createBatch'" @click="handleBatch">
+          购物车批量结算
+        </a-button>
         <a-button class="ml-2" preIcon="ant-design:reload-outlined" v-auth="'order:order:dlqRetry'" @click="handleRetryDlq">
           死信/待发重投
         </a-button>
@@ -42,6 +45,26 @@
       </a-form>
     </a-modal>
 
+    <a-modal v-model:open="batchVisible" title="购物车批量结算（地址快照 + 优惠券 + 多SKU事务）" :confirmLoading="submitting" destroyOnClose @ok="handleBatchSubmit" @cancel="batchVisible = false" width="720">
+      <a-alert type="info" show-icon class="mb-3" message="仅结算购物车中已勾选的商品；下单事务内合并同 SKU、逐 SKU 条件扣库存、核销优惠券并写业务审计。" />
+      <a-form layout="vertical">
+        <a-form-item label="收货地址">
+          <a-select v-model:value="batchForm.addressId" :options="addressOptions" placeholder="请先维护收货地址" />
+        </a-form-item>
+        <a-form-item label="优惠券（可选）">
+          <a-select v-model:value="batchForm.couponId" :options="couponOptions" allowClear placeholder="不使用优惠券" />
+        </a-form-item>
+        <a-form-item label="已勾选商品">
+          <a-table :columns="cartColumns" :data-source="checkedCart" :pagination="false" size="small" rowKey="id" />
+        </a-form-item>
+        <a-form-item v-if="checkedCart.length" label="金额预览">
+          <span>商品金额 ¥{{ goodsAmount.toFixed(2) }}</span>
+          <span class="ml-4">预计优惠 -¥{{ discountAmount.toFixed(2) }}</span>
+          <span class="ml-4 text-lg font-bold text-red-500">应付 ¥{{ totalAmount.toFixed(2) }}</span>
+        </a-form-item>
+      </a-form>
+    </a-modal>
+
     <a-modal v-model:open="tracesVisible" title="订单状态流转轨迹" :footer="null" width="760" destroyOnClose>
       <a-table :columns="traceColumns" :data-source="traces" :pagination="false" size="small" rowKey="id" />
     </a-modal>
@@ -54,9 +77,12 @@
         <a-descriptions-item label="订单状态"><a-tag :color="statusColor(detail.status)">{{ statusText(detail.status) }}</a-tag></a-descriptions-item>
         <a-descriptions-item label="支付时间">{{ detail.payTime || '-' }}</a-descriptions-item>
         <a-descriptions-item label="创建时间">{{ detail.createTime || '-' }}</a-descriptions-item>
-        <a-descriptions-item label="商品明细">{{ orderItem.productName || '-' }} × {{ orderItem.quantity || 0 }}（单价 ¥{{ Number(orderItem.price || 0).toFixed(2) }}）</a-descriptions-item>
+        <a-descriptions-item label="收货人快照">{{ detail.receiver || '-' }} {{ detail.phone || '' }} {{ detail.address || '' }}</a-descriptions-item>
+        <a-descriptions-item label="商品金额 / 优惠金额">¥{{ Number(detail.goodsAmount || 0).toFixed(2) }} / -¥{{ Number(detail.discountAmount || 0).toFixed(2) }}</a-descriptions-item>
+        <a-descriptions-item label="优惠券编码">{{ detail.couponCode || '-' }}</a-descriptions-item>
         <a-descriptions-item label="链路追踪">X-Trace-Id 见响应头与后端日志</a-descriptions-item>
       </a-descriptions>
+      <a-table class="mt-3" :columns="itemColumns" :data-source="orderItems" :pagination="false" size="small" rowKey="productId" />
     </a-modal>
   </div>
 </template>
@@ -67,8 +93,9 @@
   import { useListPage } from '/@/hooks/system/useListPage';
   import { useMessage } from '/@/hooks/web/useMessage';
   import {
-    cancelOrder, completeOrder, createOrder, exportOrdersCsv, flashOrder, getOrderList, getProductList,
-    payOrder, queryOrderById, queryOrderItems, queryOrderTraces, retryDlq, shipOrder,
+    cancelOrder, completeOrder, createOrder, createOrderBatch, exportOrdersCsv, flashOrder,
+    getAddressList, getCartList, getMyCoupons, getOrderList, getProductList, payOrder,
+    queryOrderById, queryOrderItems, queryOrderTraces, retryDlq, shipOrder,
     type OrdOrder, type OrdOrderItem, type OrdOrderStatusLog, type OrdProduct,
   } from './order.api';
 
@@ -81,6 +108,8 @@
     COMPLETED: { text: '已完成', color: 'cyan' },
     CANCELLED: { text: '已取消', color: 'red' },
     TIMEOUT: { text: '已超时关闭', color: 'default' },
+    REFUNDING: { text: '退款处理中', color: 'purple' },
+    REFUNDED: { text: '已退款', color: 'magenta' },
   };
   const statusText = (status?: string) => statusMap[status || '']?.text || status || '-';
   const statusColor = (status?: string) => statusMap[status || '']?.color || 'default';
@@ -89,6 +118,8 @@
     { title: '订单号', dataIndex: 'orderNo', width: 200, align: 'left' },
     { title: '用户ID', dataIndex: 'userId', width: 130 },
     { title: '订单总金额', dataIndex: 'totalAmount', width: 130, slots: { customRender: 'totalAmount' } },
+    { title: '优惠金额', dataIndex: 'discountAmount', width: 110 },
+    { title: '收货人', dataIndex: 'receiver', width: 110 },
     { title: '订单状态', dataIndex: 'status', width: 130, slots: { customRender: 'status' } },
     { title: '支付时间', dataIndex: 'payTime', width: 170 },
     { title: '创建时间', dataIndex: 'createTime', width: 170 },
@@ -135,7 +166,13 @@
 
   const detailVisible = ref(false);
   const detail = reactive<OrdOrder>({});
-  const orderItem = reactive<OrdOrderItem>({});
+  const orderItems = ref<OrdOrderItem[]>([]);
+  const itemColumns = [
+    { title: '商品ID', dataIndex: 'productId' },
+    { title: '商品名称', dataIndex: 'productName' },
+    { title: '单价', dataIndex: 'price' },
+    { title: '数量', dataIndex: 'quantity' },
+  ];
 
   async function handleCreate(flash: boolean) {
     flashMode.value = flash;
@@ -173,10 +210,94 @@
   }
 
   async function handleDetail(record: OrdOrder) {
-    const [data, item] = await Promise.all([queryOrderById(record.id!), queryOrderItems(record.orderNo!)]);
+    const [data, items] = await Promise.all([queryOrderById(record.id!), queryOrderItems(record.orderNo!)]);
     Object.assign(detail, data || record);
-    Object.assign(orderItem, item || {});
+    orderItems.value = items || [];
     detailVisible.value = true;
+  }
+
+  const batchVisible = ref(false);
+  const batchForm = reactive({ addressId: undefined as string | undefined, couponId: undefined as string | undefined });
+  const addressOptions = ref<Array<{ label: string; value: string }>>([]);
+  const couponOptions = ref<Array<{ label: string; value: string }>>([]);
+  const cartRows = ref<any[]>([]);
+  const checkedCart = computed(() => cartRows.value.filter((c) => c.selected === 1));
+  const cartColumns = [
+    { title: '商品ID', dataIndex: 'productId' },
+    { title: '商品名称', dataIndex: 'productName' },
+    { title: '单价', dataIndex: 'price' },
+    { title: '数量', dataIndex: 'quantity' },
+    { title: '小计', dataIndex: 'subtotal' },
+  ];
+  const goodsAmount = computed(() => checkedCart.value.reduce((sum, c) => sum + Number(c.subtotal || 0), 0));
+  const matchedCoupon = computed(() =>
+    couponOptions.value.find((c) => c.value === batchForm.couponId) as any
+  );
+  const discountAmount = computed(() => {
+    const c = matchedCoupon.value;
+    if (!c || goodsAmount.value < Number(c.minAmount || 0)) return 0;
+    if (c.type === 'FIXED') return Math.min(Number(c.discountAmount || 0), goodsAmount.value);
+    return Math.min(goodsAmount.value * (1 - Number(c.discountRate || 1)), Number(c.maxDiscount || goodsAmount.value));
+  });
+  const totalAmount = computed(() => Math.max(0, goodsAmount.value - discountAmount.value));
+
+  async function handleBatch() {
+    submitting.value = true;
+    try {
+      const [cart, addresses, myCoupons, products] = await Promise.all([
+        getCartList({ pageNo: 1, pageSize: 100 }),
+        getAddressList({ pageNo: 1, pageSize: 100 }),
+        getMyCoupons('UNUSED'),
+        getProductList({ pageNo: 1, pageSize: 100 }),
+      ]);
+      const priceMap = new Map((products?.records || []).map((p: OrdProduct) => [p.id, p]));
+      cartRows.value = (cart?.records || []).map((c: any) => {
+        const p = priceMap.get(c.productId);
+        return { ...c, productName: p?.name || c.productId, price: Number(p?.price || 0),
+          subtotal: Number(p?.price || 0) * Number(c.quantity || 0) };
+      });
+      addressOptions.value = (addresses?.records || []).map((a: any) => ({
+        label: `${a.receiver} ${a.phone} ${a.address}${a.isDefault === 1 ? '（默认）' : ''}`,
+        value: a.id,
+      }));
+      batchForm.addressId = addressOptions.value.find((a) => a.label.includes('默认'))?.value || addressOptions.value[0]?.value;
+      couponOptions.value = (myCoupons || []).map((c: any) => ({
+        label: `${c.name}（${c.couponCode}，满${c.minAmount}）`,
+        value: c.coupon_id,
+        type: c.type,
+        discountAmount: c.discountAmount,
+        discountRate: c.discountRate,
+        minAmount: c.minAmount,
+        maxDiscount: c.maxDiscount,
+      }));
+      batchForm.couponId = undefined;
+      if (!checkedCart.value.length) {
+        createMessage.warning('购物车中没有已勾选的商品，请先在购物车页面添加并勾选');
+      }
+      batchVisible.value = true;
+    } finally {
+      submitting.value = false;
+    }
+  }
+
+  async function handleBatchSubmit() {
+    if (!batchForm.addressId) { createMessage.warning('请选择收货地址'); return; }
+    if (!checkedCart.value.length) { createMessage.warning('购物车中没有已勾选的商品'); return; }
+    submitting.value = true;
+    try {
+      const requestId = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+      const orderNo = await createOrderBatch({
+        addressId: batchForm.addressId,
+        couponId: batchForm.couponId || undefined,
+        requestId,
+        items: checkedCart.value.map((c) => ({ productId: c.productId, quantity: c.quantity })),
+      });
+      createMessage.success(`批量下单成功，订单号：${orderNo}`);
+      batchVisible.value = false;
+      reload();
+    } finally {
+      submitting.value = false;
+    }
   }
 
   async function handlePay(record: OrdOrder) {
@@ -241,7 +362,13 @@
       ...(record.status === 'CREATED'
         ? [{ label: '模拟支付', icon: 'ant-design:credit-card-outlined', auth: 'order:order:pay', onClick: () => handlePay(record) }]
         : []),
-      ...(record.status === 'CREATED' || record.status === 'PAID'
+      ...(record.status === 'PAID'
+        ? [{ label: '发货', icon: 'ant-design:truck-outlined', auth: 'order:order:ship', onClick: () => handleShip(record) }]
+        : []),
+      ...(record.status === 'SHIPPED'
+        ? [{ label: '完成', icon: 'ant-design:check-outlined', auth: 'order:order:complete', onClick: () => handleComplete(record) }]
+        : []),
+      ...(record.status === 'CREATED'
         ? [{ label: '取消订单', icon: 'ant-design:stop-outlined', auth: 'order:order:cancel', onClick: () => handleCancel(record) }]
         : []),
     ];

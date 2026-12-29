@@ -93,3 +93,37 @@
 - 在干净数据库按 `scripts/init-db.bat` 重建环境，完整演示：下单 → 抢购 → 支付 → 发货 → 完成 → 取消 → 超时关单 → 对账 → 死信重投 → 低库存告警
 - 答辩按「为什么用这个中间件 / 如何保证一致性 / 出过什么故障怎么修 / 量化结果」四问回答
 - **验收**：演示一次通过；简历项目描述能讲清个人负责模块、技术决策与量化成果
+
+## 拓展迭代（extend 分支）· 方案 A：真实电商交易闭环
+
+> `extend` 基于 `prd`，面向已完成 12 天基线的学员或进阶实训，业务模型从「单 SKU 下单」升级为「购物车 + 多明细 + 营销 + 售后 + 风控审计」。对照实现见 `origin/extend`，新增 6 张业务表、15 条权限、5 个前端页面与 4 个单测。
+
+### A1 · 收货地址与订单快照
+
+- 需求：维护收货地址（含默认地址）；下单瞬间把 `receiver / phone / address` 写入 `ord_order`，后续地址变更不影响历史订单
+- 实现：`ord_address`、`OrdAddressController`、`/order/address/*`、`OrdOrder` 快照字段、`OrdAddressList.vue`
+- **验收**：改地址后旧订单快照保持不变；批量下单返回的订单详情含收货人快照
+
+### A2 · 购物车与多明细批量下单
+
+- 需求：同商品加入购物车自动累加，支持勾选、改数量、清空；把勾选商品一次提交为一张含多条明细的订单
+- 实现：`ord_cart`（`uk_user_product`）、`OrdCartController`、`POST /order/order/createBatch`、`createBatch()` 合并同 SKU + 逐 SKU MySQL 条件扣库存 + 多条 `ord_order_item` / `ord_stock_log` + 清理已结算购物车 + 本地消息表 + 业务审计、`OrdCartList.vue` 与订单页「购物车批量结算」
+- **验收**：多 SKU 下单成功，明细数量与库存流水条数一致；库存不足时整单事务回滚；相同 `requestId` 重复提交幂等返回同一订单号
+
+### A3 · 金额拆分与优惠券
+
+- 需求：订单区分 `goods_amount / discount_amount / total_amount`；支持满减 `FIXED` 与折扣封顶 `PERCENT` 两类优惠券，领取后使用，取消/超时/整单退款时回退
+- 实现：`ord_coupon`、`ord_coupon_user`、`OrdCouponService`（`calcDiscount` / `claim` / `apply` / `releaseByOrderNo`）、`OrdCouponController`、订单页金额预览、`OrdCouponList.vue`
+- **验收**：满 100 减 20、满 90 享 9 折封顶 50 计算正确；不满足门槛不可用；取消订单后用户优惠券恢复 `UNUSED`
+
+### A4 · 退款售后状态机
+
+- 需求：已支付/已发货/已完成订单可申请整单或部分商品退款；审核通过回滚库存与优惠券，驳回恢复订单原状态
+- 实现：`ord_refund`、`OrderStatus.REFUNDING / REFUNDED / canRefund()`、`OrdOrderServiceImpl.applyRefund()` / `auditRefund()`、`OrdRefundController`、`OrdRefundList.vue`
+- **验收**：申请退款后订单进入 `REFUNDING`；审核通过库存回滚且 `ord_stock_log` 记 `ORDER_ROLLBACK`；驳回后状态按轨迹恢复；终态订单不允许再次申请
+
+### A5 · Redis 限流与业务审计
+
+- 需求：保护下单、抢购、批量下单、领券接口防刷；所有关键业务动作落审计并脱敏手机号/地址
+- 实现：`@RateLimit` + `RateLimitAspect`（Redis Lua 原子 `INCR/EXPIRE`）、`OrderAuditService`（正则脱敏 + `trace_id`）、`ord_audit_log`、`OrdAuditController`、`OrdAuditList.vue`
+- **验收**：超过阈值返回 429 且 `ord_audit_log` 出现 `RATE_LIMIT_REJECT`；审计详情中手机号呈 `138****5678` 形式，无明文手机号

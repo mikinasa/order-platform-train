@@ -11,6 +11,7 @@ enum Api {
   orderList = '/order/order/list',
   orderQueryById = '/order/order/queryById',
   orderCreate = '/order/order/create',
+  orderCreateBatch = '/order/order/createBatch',
   orderFlash = '/order/order/flash',
   orderPay = '/order/order/pay',
   orderShip = '/order/order/ship',
@@ -24,6 +25,22 @@ enum Api {
   reconcileList = '/order/reconcile/list',
   messageList = '/order/message/list',
   messageRetry = '/order/message/retry',
+  addressList = '/order/address/list',
+  addressAdd = '/order/address/add',
+  addressEdit = '/order/address/edit',
+  addressDelete = '/order/address/delete',
+  cartList = '/order/cart/list',
+  cartAdd = '/order/cart/add',
+  cartEdit = '/order/cart/edit',
+  cartDelete = '/order/cart/delete',
+  cartClear = '/order/cart/clear',
+  couponList = '/order/coupon/list',
+  couponMy = '/order/coupon/my',
+  couponClaim = '/order/coupon/claim',
+  refundList = '/order/refund/list',
+  refundApply = '/order/refund/apply',
+  refundAudit = '/order/refund/audit',
+  auditList = '/order/audit/list',
 }
 
 export interface OrdProduct {
@@ -45,6 +62,12 @@ export interface OrdOrder {
   orderNo?: string;
   userId?: string;
   totalAmount?: number;
+  goodsAmount?: number;
+  discountAmount?: number;
+  receiver?: string;
+  phone?: string;
+  address?: string;
+  couponCode?: string;
   status?: string;
   payTime?: string;
   createTime?: string;
@@ -99,3 +122,27 @@ export const getStockLogList = (params?: Recordable) => defHttp.get({ url: Api.s
 export const getReconcileList = (params?: Recordable) => defHttp.get({ url: Api.reconcileList, params });
 export const getMessageList = (params?: Recordable) => defHttp.get({ url: Api.messageList, params });
 export const retryMessage = (messageId: string) => defHttp.post({ url: `${Api.messageRetry}/${messageId}` });
+
+export const createOrderBatch = (params: Recordable) => defHttp.post({ url: Api.orderCreateBatch, params });
+
+export const getAddressList = (params?: Recordable) => defHttp.get({ url: Api.addressList, params });
+export const addAddress = (params: Recordable) => defHttp.post({ url: Api.addressAdd, params });
+export const editAddress = (params: Recordable) => defHttp.put({ url: Api.addressEdit, params });
+export const deleteAddress = (id: string) => defHttp.delete({ url: `${Api.addressDelete}/${id}` });
+
+export const getCartList = (params?: Recordable) => defHttp.get({ url: Api.cartList, params });
+export const addCart = (productId: string, quantity: number) =>
+  defHttp.post({ url: Api.cartAdd, params: { productId, quantity } });
+export const editCart = (params: Recordable) => defHttp.put({ url: Api.cartEdit, params });
+export const deleteCart = (id: string) => defHttp.delete({ url: `${Api.cartDelete}/${id}` });
+export const clearCart = () => defHttp.delete({ url: Api.cartClear });
+
+export const getCouponList = () => defHttp.get({ url: Api.couponList });
+export const getMyCoupons = (status?: string) => defHttp.get({ url: Api.couponMy, params: { status } });
+export const claimCoupon = (couponId: string) => defHttp.post({ url: `${Api.couponClaim}/${couponId}` });
+
+export const getRefundList = (params?: Recordable) => defHttp.get({ url: Api.refundList, params });
+export const applyRefund = (params: Recordable) => defHttp.post({ url: Api.refundApply, params });
+export const auditRefund = (params: Recordable) => defHttp.post({ url: Api.refundAudit, params });
+
+export const getAuditList = (params?: Recordable) => defHttp.get({ url: Api.auditList, params });

@@ -19,6 +19,11 @@ import org.jeecg.modules.order.mapper.OrdOrderMapper;
 import org.jeecg.modules.order.mapper.OrdOrderStatusLogMapper;
 import org.jeecg.modules.order.mq.OrderEventPublisher;
 import org.jeecg.modules.order.service.IOrdProductService;
+import org.jeecg.modules.order.service.OrdCouponService;
+import org.jeecg.modules.order.support.OrderAuditService;
+import org.jeecg.modules.order.mapper.OrdAddressMapper;
+import org.jeecg.modules.order.mapper.OrdCartMapper;
+import org.jeecg.modules.order.mapper.OrdRefundMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -32,6 +37,7 @@ import java.lang.reflect.Field;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.Date;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -49,6 +55,11 @@ class OrdOrderServiceImplTest {
     @Mock private OrdMessageLogMapper messageLogMapper;
     @Mock private OrdOrderStatusLogMapper statusLogMapper;
     @Mock private ObjectMapper objectMapper;
+    @Mock private OrdCouponService couponService;
+    @Mock private OrderAuditService auditService;
+    @Mock private OrdAddressMapper addressMapper;
+    @Mock private OrdCartMapper cartMapper;
+    @Mock private OrdRefundMapper refundMapper;
 
     @InjectMocks private OrdOrderServiceImpl service;
 
@@ -106,7 +117,7 @@ class OrdOrderServiceImplTest {
         item.setOrderNo("ORD-1");
         item.setProductId("p1");
         item.setQuantity(3);
-        when(orderItemMapper.selectOne(any(LambdaQueryWrapper.class))).thenReturn(item);
+        when(orderItemMapper.selectByOrderNo("ORD-1")).thenReturn(List.of(item));
 
         service.cancel("ORD-1", "ORDER_TIMEOUT");
         verify(productService).rollbackStockWithLog("p1", 3, "ORDER_TIMEOUT", "ORD-1");

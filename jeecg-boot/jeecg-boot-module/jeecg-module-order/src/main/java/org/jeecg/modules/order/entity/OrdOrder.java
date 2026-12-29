@@ -31,6 +31,30 @@ public class OrdOrder extends JeecgEntity {
     @Schema(description = "订单总金额")
     private BigDecimal totalAmount;
 
+    @Schema(description = "收货人快照")
+    private String receiver;
+
+    @Schema(description = "收货手机号快照")
+    private String phone;
+
+    @Schema(description = "收货地址快照")
+    private String address;
+
+    @Schema(description = "商品金额合计")
+    private BigDecimal goodsAmount;
+
+    @Schema(description = "优惠金额")
+    private BigDecimal discountAmount;
+
+    @Schema(description = "优惠券ID")
+    private String couponId;
+
+    @Schema(description = "优惠券编码快照")
+    private String couponCode;
+
+    @Schema(description = "下单幂等请求号")
+    private String requestId;
+
     @Schema(description = "订单状态")
     private String status;
 

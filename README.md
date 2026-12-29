@@ -10,6 +10,7 @@
 
 - `main`：学员起点基座，保留可启动的瘦身后平台底座、SQL 建表、登录/RBAC、商品与订单空接口和 `TODO DayN` 入口；每日任务见 `docs/TASK-CARDS.md`
 - `prd`：完整参考项目，含订单状态机、库存流水、Redis 缓存与 Lua 原子预扣、RabbitMQ 可靠消息与本地消息表、xxl-job 四个真实任务、9 个单元测试、工程脚本与完整前端页面，用于课堂演示与对照开发
+- `extend`：基于 `prd` 的进阶扩展分支（方案 A），新增购物车与多明细批量下单、收货地址与订单快照、金额拆分与优惠券、退款售后、Redis Lua 接口限流与业务审计脱敏，共 13 张 `ord_*` 业务表、37 条 `order:` 权限、5 个新增前端页面
 - 学员分支：`dev/<姓名>`，从 `main` 切出，操作见 `docs/BRANCH-GUIDE.md`
 
 ## 一、老师准备（开班前一次）
@@ -63,7 +64,7 @@ scripts\start-middleware.bat  :: 按本机路径拉起 Redis / RabbitMQ / Nacos 
 | `jeecg-boot/jeecg-boot-module/jeecg-module-order` | **迁移的实训业务模块**：商品/订单/明细/库存流水/对账/消息幂等、RabbitMQ 发布消费与死信、xxl-job 任务骨架 |
 | `jeecg-boot/jeecg-server-cloud/jeecg-cloud-nacos/docs/DEFAULT_GROUP` | 本地 Nacos 配置导入文件（已改为本机地址与 `orderplatform` 单库） |
 | `jeecgboot-vue3` | Vue3 + TS + Ant Design Vue 前端，自带动态菜单与按钮级权限 |
-| `sql/init.sql` + `sql/order-tables.sql` | 单库 `orderplatform` 统一初始化：59 张表（43 张 `sys_*` 平台表 + 8 张 `xxl_job_*` 调度表 + 1 张 `flyway_schema_history` + 7 张 `ord_*` 业务表）+ 134 条精简菜单权限、3 条网关路由；已移除积木报表、ChatBI、AI RAG、低代码在线表单/报表、Quartz、第三方登录/OpenAPI/示例数据表与菜单 |
+| `sql/init.sql` + `sql/order-tables.sql` | 单库 `orderplatform` 统一初始化：59 张表（`main`/`prd`：43 张 `sys_*` + 8 张 `xxl_job_*` + 1 张 `flyway_schema_history` + 7 张 `ord_*`；`extend` 为 65 张表、13 张 `ord_*`）+ 精简菜单权限、3 条网关路由；已移除积木报表、ChatBI、AI RAG、低代码在线表单/报表、Quartz、第三方登录/OpenAPI/示例数据表与菜单 |
 
 学生可直接复用的底座：真实登录与 RBAC、菜单与按钮权限、代码生成器、数据字典、操作日志、`@RequiresPermissions`、幂等防重、订单主链路、RabbitMQ 消费者（手动 ACK + 幂等 + 死信）、xxl-job 执行器与两个任务骨架。
 

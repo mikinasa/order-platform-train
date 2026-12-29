@@ -9,6 +9,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import org.apache.shiro.SecurityUtils;
 import org.apache.shiro.authz.annotation.RequiresPermissions;
@@ -19,6 +20,7 @@ import org.jeecg.common.system.vo.LoginUser;
 import org.jeecg.modules.order.entity.OrdOrder;
 import org.jeecg.modules.order.mq.OrderDlqRetryService;
 import org.jeecg.modules.order.service.IOrdOrderService;
+import org.jeecg.modules.order.support.RateLimit;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.web.bind.annotation.*;
@@ -90,7 +92,7 @@ public class OrdOrderController extends JeecgController<OrdOrder, IOrdOrderServi
     @GetMapping("/items/{orderNo}")
     @RequiresPermissions("order:order:detail")
     public Result<?> items(@PathVariable String orderNo) {
-        return Result.OK(ordOrderService.getOrderItem(orderNo));
+        return Result.OK(ordOrderService.listOrderItems(orderNo));
     }
 
     @Operation(summary = "订单状态流转轨迹")
@@ -103,6 +105,7 @@ public class OrdOrderController extends JeecgController<OrdOrder, IOrdOrderServi
     @PostMapping("/create")
     @RequiresPermissions("order:order:create")
     @AutoLog(value = "订单-创建", operateType = 2)
+    @RateLimit(key = "order_create", limit = 60, window = 60)
     public Result<String> create(@Valid @RequestBody CreateOrderRequest request) {
         return Result.OK(ordOrderService.createOrder(currentUser(), request.productId(),
                 request.quantity(), request.requestId()));
@@ -112,9 +115,20 @@ public class OrdOrderController extends JeecgController<OrdOrder, IOrdOrderServi
     @PostMapping("/flash")
     @RequiresPermissions("order:order:flash")
     @AutoLog(value = "订单-抢购", operateType = 2)
+    @RateLimit(key = "order_flash", limit = 30, window = 60)
     public Result<String> flash(@Valid @RequestBody CreateOrderRequest request) {
         return Result.OK(ordOrderService.flashOrder(currentUser(), request.productId(),
                 request.quantity(), request.requestId()));
+    }
+
+    @Operation(summary = "多明细批量下单（地址快照 + 优惠券 + 多SKU事务）")
+    @PostMapping("/createBatch")
+    @RequiresPermissions("order:order:createBatch")
+    @RateLimit(key = "order_batch", limit = 30, window = 60)
+    @AutoLog(value = "订单-批量创建", operateType = 2)
+    public Result<String> createBatch(@Valid @RequestBody CreateBatchRequest request) {
+        return Result.OK(ordOrderService.createBatch(currentUser(), request.addressId(), request.couponId(),
+                request.requestId(), request.items()));
     }
 
     @Operation(summary = "模拟支付 CREATED -> PAID")
@@ -179,6 +193,11 @@ public class OrdOrderController extends JeecgController<OrdOrder, IOrdOrderServi
         LoginUser loginUser = (LoginUser) SecurityUtils.getSubject().getPrincipal();
         return loginUser != null ? loginUser.getUsername() : "anonymous";
     }
+    public record CreateBatchRequest(
+            @NotBlank String addressId,
+            String couponId,
+            @NotBlank String requestId,
+            @NotEmpty List<IOrdOrderService.BatchItem> items) {}
     public record CreateOrderRequest(
             @NotBlank String productId,
             @NotNull @Min(1) Integer quantity,
