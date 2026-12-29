@@ -8,6 +8,7 @@ import org.apache.shiro.authz.annotation.RequiresPermissions;
 import org.jeecg.common.api.vo.Result;
 import org.jeecg.common.aspect.annotation.AutoLog;
 import org.jeecg.modules.order.entity.OrdRefund;
+import org.jeecg.modules.order.flowable.RefundWorkflowService;
 import org.jeecg.modules.order.mapper.OrdRefundMapper;
 import org.jeecg.modules.order.service.IOrdOrderService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.*;
 public class OrdRefundController {
     @Autowired private OrdRefundMapper refundMapper;
     @Autowired private IOrdOrderService ordOrderService;
+    @Autowired private RefundWorkflowService workflowService;
 
     @Operation(summary = "退款单列表")
     @GetMapping("/list")
@@ -34,19 +36,22 @@ public class OrdRefundController {
                         .orderByDesc(OrdRefund::getCreateTime)));
     }
 
-    @Operation(summary = "申请退款")
+    @Operation(summary = "申请退款（自动启动 Flowable 审批流）")
     @PostMapping("/apply")
     @RequiresPermissions("order:refund:apply")
     @AutoLog(value = "退款-申请", operateType = 2)
     public Result<String> apply(@RequestBody ApplyRequest req) {
-        return Result.OK(ordOrderService.applyRefund(req.orderNo(), req.productId(), req.quantity(), req.reason()));
+        String refundNo = ordOrderService.applyRefund(req.orderNo(), req.productId(), req.quantity(), req.reason());
+        workflowService.start(refundNo, currentUser());
+        return Result.OK(refundNo);
     }
 
-    @Operation(summary = "审核退款")
+    @Operation(summary = "管理员直审退款（终止审批流并直接裁决）")
     @PostMapping("/audit")
     @RequiresPermissions("order:refund:audit")
     @AutoLog(value = "退款-审核", operateType = 3)
     public Result<String> audit(@RequestBody AuditRequest req) {
+        workflowService.terminate(req.refundNo(), currentUser(), "ADMIN_OVERRIDE");
         ordOrderService.auditRefund(req.refundNo(), req.approve(), req.reason());
         return Result.OK(req.approve() ? "APPROVED" : "REJECTED");
     }

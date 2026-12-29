@@ -2951,6 +2951,8 @@ INSERT INTO `xxl_job_user` VALUES (1, 'admin', '240be518fabd2724ddb6f04eeb1da596
 SET FOREIGN_KEY_CHECKS = 1;
 -- ==========================================================
 -- ==========================================================
+-- ==========================================================
+-- ==========================================================
 -- 实训业务表（ord_ 前缀，与 JeecgBoot 系统表同库 orderplatform）
 -- 沿用 JeecgBoot 规范：String 主键、create_by/create_time/update_by/update_time、del_flag
 -- ==========================================================
@@ -3170,6 +3172,7 @@ CREATE TABLE IF NOT EXISTS `ord_refund` (
   `status` varchar(16) NOT NULL DEFAULT 'APPLYING' COMMENT 'APPLYING/APPROVED/REJECTED',
   `audit_by` varchar(64) DEFAULT NULL,
   `audit_time` datetime DEFAULT NULL,
+  `process_instance_id` varchar(64) DEFAULT NULL COMMENT 'Flowable流程实例ID',
   `create_by` varchar(32) DEFAULT NULL,
   `create_time` datetime DEFAULT NULL,
   `update_by` varchar(32) DEFAULT NULL,
@@ -3264,6 +3267,8 @@ VALUES
 ('order_refund_menu', 'order_root', '售后退款', '/order/OrdRefundList', 'order/OrdRefundList', 1, 1, 'order:refund:list', '0', 9.00, 'ant-design:rollback-outlined', 1, 0, '退款申请与审核', 'admin', NOW(), 0, 0, '1'),
 ('order_refund_apply', 'order_refund_menu', '申请退款', NULL, NULL, 0, 2, 'order:refund:apply', '0', NULL, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),
 ('order_refund_audit', 'order_refund_menu', '审核退款', NULL, NULL, 0, 2, 'order:refund:audit', '0', NULL, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),
+('order_refund_task_list', 'order_refund_menu', '待办审批任务', NULL, NULL, 0, 2, 'order:refund:task:list', '0', 14.00, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),
+('order_refund_task_complete', 'order_refund_menu', '审批退款任务', NULL, NULL, 0, 2, 'order:refund:task:complete', '0', 15.00, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),
 ('order_audit_menu', 'order_root', '业务审计', '/order/OrdAuditList', 'order/OrdAuditList', 1, 1, 'order:audit:list', '0', 10.00, 'ant-design:audit-outlined', 1, 0, '业务操作审计与脱敏', 'admin', NOW(), 0, 0, '1'),
 ('order_order_createBatch', 'order_order_menu', '多明细批量下单', NULL, NULL, 0, 2, 'order:order:createBatch', '0', 13.00, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1');
 
@@ -3302,10 +3307,10 @@ INSERT INTO `sys_role_permission` (`id`, `role_id`, `permission_id`, `operate_da
 -- 方案A扩展权限授权
 INSERT IGNORE INTO `sys_role_permission` (`id`, `role_id`, `permission_id`, `operate_date`)
 SELECT CONCAT('srp_ext_admin_', p.id), 'f6817f48af4fb3af11b9e8bf182f618b', p.id, NOW()
-FROM `sys_permission` p WHERE p.id IN ('order_address_menu','order_address_add','order_address_edit','order_address_delete','order_cart_menu','order_cart_add','order_cart_edit','order_cart_delete','order_coupon_menu','order_coupon_claim','order_refund_menu','order_refund_apply','order_refund_audit','order_audit_menu','order_order_createBatch');
+FROM `sys_permission` p WHERE p.id IN ('order_address_menu','order_address_add','order_address_edit','order_address_delete','order_cart_menu','order_cart_add','order_cart_edit','order_cart_delete','order_coupon_menu','order_coupon_claim','order_refund_menu','order_refund_apply','order_refund_audit','order_refund_task_list','order_refund_task_complete','order_audit_menu','order_order_createBatch');
 INSERT IGNORE INTO `sys_role_permission` (`id`, `role_id`, `permission_id`, `operate_date`)
 SELECT CONCAT('srp_ext_os_', p.id), '2026122800000000002', p.id, NOW()
-FROM `sys_permission` p WHERE p.id IN ('order_address_menu','order_address_add','order_address_edit','order_address_delete','order_cart_menu','order_cart_add','order_cart_edit','order_cart_delete','order_coupon_menu','order_coupon_claim','order_refund_menu','order_refund_apply','order_refund_audit','order_audit_menu','order_order_createBatch');
+FROM `sys_permission` p WHERE p.id IN ('order_address_menu','order_address_add','order_address_edit','order_address_delete','order_cart_menu','order_cart_add','order_cart_edit','order_cart_delete','order_coupon_menu','order_coupon_claim','order_refund_menu','order_refund_apply','order_refund_audit','order_refund_task_list','order_refund_task_complete','order_audit_menu','order_order_createBatch');
 INSERT IGNORE INTO `sys_role_permission` (`id`, `role_id`, `permission_id`, `operate_date`)
 SELECT CONCAT('srp_ext_pm_', p.id), '2026122800000000001', p.id, NOW()
 FROM `sys_permission` p WHERE p.id IN ('order_coupon_menu','order_coupon_claim');

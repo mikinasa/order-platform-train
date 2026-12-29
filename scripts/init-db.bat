@@ -10,6 +10,10 @@ echo 正在导入实训业务表（ord_*）...
 mysql -h 127.0.0.1 -P 3306 -u root -p%MYSQL_PWD% --default-character-set=utf8mb4 < "%~dp0..\sql\order-tables.sql"
 if errorlevel 1 goto :fail
 
+echo 正在导入 Flowable 8 审批流表（ACT_*）...
+mysql -h 127.0.0.1 -P 3306 -u root -p%MYSQL_PWD% --default-character-set=utf8mb4 < "%~dp0..\sql\flowable-schema.sql"
+if errorlevel 1 goto :fail
+
 echo 数据库初始化完成！
 pause
 exit /b 0

@@ -146,3 +146,9 @@ export const applyRefund = (params: Recordable) => defHttp.post({ url: Api.refun
 export const auditRefund = (params: Recordable) => defHttp.post({ url: Api.refundAudit, params });
 
 export const getAuditList = (params?: Recordable) => defHttp.get({ url: Api.auditList, params });
+
+export const getRefundProcessDefinition = () => defHttp.get({ url: '/order/refund/process/definition' });
+export const startRefundProcess = (refundNo: string) => defHttp.post({ url: '/order/refund/process/start', params: { refundNo } });
+export const getRefundTasks = (assignee?: string) => defHttp.get({ url: '/order/refund/tasks', params: { assignee } });
+export const completeRefundTask = (params: Recordable) => defHttp.post({ url: '/order/refund/tasks/complete', params });
+export const getRefundProcessStatus = (refundNo: string) => defHttp.get({ url: '/order/refund/process/status', params: { refundNo } });

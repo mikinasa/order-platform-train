@@ -218,6 +218,7 @@ CREATE TABLE IF NOT EXISTS `ord_refund` (
   `status` varchar(16) NOT NULL DEFAULT 'APPLYING' COMMENT 'APPLYING/APPROVED/REJECTED',
   `audit_by` varchar(64) DEFAULT NULL,
   `audit_time` datetime DEFAULT NULL,
+  `process_instance_id` varchar(64) DEFAULT NULL COMMENT 'Flowable流程实例ID',
   `create_by` varchar(32) DEFAULT NULL,
   `create_time` datetime DEFAULT NULL,
   `update_by` varchar(32) DEFAULT NULL,

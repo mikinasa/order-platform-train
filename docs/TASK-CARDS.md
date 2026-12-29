@@ -127,3 +127,10 @@
 - 需求：保护下单、抢购、批量下单、领券接口防刷；所有关键业务动作落审计并脱敏手机号/地址
 - 实现：`@RateLimit` + `RateLimitAspect`（Redis Lua 原子 `INCR/EXPIRE`）、`OrderAuditService`（正则脱敏 + `trace_id`）、`ord_audit_log`、`OrdAuditController`、`OrdAuditList.vue`
 - **验收**：超过阈值返回 429 且 `ord_audit_log` 出现 `RATE_LIMIT_REJECT`；审计详情中手机号呈 `138****5678` 形式，无明文手机号
+
+### A6 · Flowable 审批流（分级退款审批）
+
+- 需求：退款审批从单步人工裁决升级为可配置 BPMN 分级流程，金额 ≤ 200 客服初审通过即结束；200 < 金额 ≤ 1000 增加主管审批；金额 > 1000 增加财务审批；任一节点驳回直接结束
+- 实现：`flowable-spring-boot-starter-process 8.0.0`（适配 Spring Boot 4.1）、`processes/refund-approval.bpmn20.xml`、`RefundWorkflowService`、`OrdRefundFlowController`、`sql/flowable-schema.sql`（39 张 `ACT_*` 表）、`ord_refund.process_instance_id`、2 条审批权限、`OrdRefundList.vue` 待办审批与流程轨迹
+- 一致性：申请退款自动启动流程；流程结束（通过/驳回）时联动 `auditRefund` 回滚库存与优惠券或恢复订单原状态；管理员直审先终止未结束流程实例，避免悬挂任务；流程定义缺失时自动补部署
+- **验收**：跑 `scripts/flowable-regression.ps1` 全绿，分别验证一级/二级/三级审批路径，驳回后订单恢复 `PAID`，`ACT_HI_TASKINST` 留下完整审批轨迹

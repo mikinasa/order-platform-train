@@ -98,3 +98,9 @@ minio:
   access-key: minioadmin
   secret-key: minioadmin123
   bucket: order-product
+
+flowable:
+  database-schema-update: true
+  history-level: audit
+  async-executor-activate: false
+  process-definition-location-prefix: classpath:/processes/

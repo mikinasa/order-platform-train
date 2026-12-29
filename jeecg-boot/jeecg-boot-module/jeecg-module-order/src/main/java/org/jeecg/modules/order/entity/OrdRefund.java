@@ -45,6 +45,9 @@ public class OrdRefund extends JeecgEntity {
     @Schema(description = "审核时间")
     private Date auditTime;
 
+    @Schema(description = "Flowable流程实例ID")
+    private String processInstanceId;
+
     @TableLogic(value = "0", delval = "1")
     @Schema(description = "逻辑删除标记")
     private String delFlag;

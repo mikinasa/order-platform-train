@@ -78,8 +78,11 @@ Check 'refund applied' ($r.Json.success) "(refundNo=$($r.Json.result))"
 $refundNo = [string]$r.Json.result
 $r = Api-Call -Token $token -Path ('/order/refund/list?orderNo=' + $refundOrder)
 Check 'refund status APPLYING' (@($r.Json.result.records | Where-Object { $_.status -eq 'APPLYING' }).Count -eq 1)
-$r = Api-Call -Method Post -Token $token -Path '/order/refund/audit' -Body @{ refundNo = $refundNo; approve = $true; reason = 'quality issue' }
-Check 'refund audit approved' ($r.Json.success)
+$r = Api-Call -Token $token -Path '/order/refund/tasks'
+$task = @($r.Json.result | Where-Object { $_.refundNo -eq $refundNo })[0]
+Check 'flowable task created' ($null -ne $task)
+$r = Api-Call -Method Post -Token $token -Path '/order/refund/tasks/complete' -Body @{ taskId = $task.taskId; approve = $true; comment = 'quality issue' }
+Check 'flowable audit approved' ($r.Json.result -eq 'APPROVED')
 $refundRow = Get-OrderRow $token $refundOrder
 Check 'order status REFUNDED' ($refundRow.status -eq 'REFUNDED')
 

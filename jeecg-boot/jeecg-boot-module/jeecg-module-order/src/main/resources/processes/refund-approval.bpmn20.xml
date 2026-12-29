@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:flowable="http://flowable.org/bpmn"
+             targetNamespace="http://jeecg.org/order/refund"
+             id="refundApprovalDefinitions">
+  <process id="refundApproval" name="退款分级审批流" isExecutable="true">
+    <startEvent id="start" name="提交退款申请" />
+    <sequenceFlow id="flow_start_service" sourceRef="start" targetRef="service_review" />
+
+    <userTask id="service_review" name="客服初审" flowable:assignee="${serviceAssignee}" />
+    <sequenceFlow id="flow_service_gw" sourceRef="service_review" targetRef="gw_service" />
+
+    <exclusiveGateway id="gw_service" name="客服是否通过" default="flow_service_reject" />
+    <sequenceFlow id="flow_service_approve" sourceRef="gw_service" targetRef="gw_amount1">
+      <conditionExpression xsi:type="tFormalExpression" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">${approved == true}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="flow_service_reject" sourceRef="gw_service" targetRef="rejected_end" />
+
+    <exclusiveGateway id="gw_amount1" name="金额是否超过200" default="flow_amount1_manager" />
+    <sequenceFlow id="flow_amount1_direct" sourceRef="gw_amount1" targetRef="approved_end">
+      <conditionExpression xsi:type="tFormalExpression" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">${amount &lt;= 200}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="flow_amount1_manager" sourceRef="gw_amount1" targetRef="manager_review" />
+
+    <userTask id="manager_review" name="主管审批" flowable:assignee="${managerAssignee}" />
+    <sequenceFlow id="flow_manager_gw" sourceRef="manager_review" targetRef="gw_manager" />
+
+    <exclusiveGateway id="gw_manager" name="主管是否通过" default="flow_manager_reject" />
+    <sequenceFlow id="flow_manager_approve" sourceRef="gw_manager" targetRef="gw_amount2">
+      <conditionExpression xsi:type="tFormalExpression" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">${approved == true}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="flow_manager_reject" sourceRef="gw_manager" targetRef="rejected_end" />
+
+    <exclusiveGateway id="gw_amount2" name="金额是否超过1000" default="flow_amount2_finance" />
+    <sequenceFlow id="flow_amount2_direct" sourceRef="gw_amount2" targetRef="approved_end">
+      <conditionExpression xsi:type="tFormalExpression" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">${amount &lt;= 1000}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="flow_amount2_finance" sourceRef="gw_amount2" targetRef="finance_review" />
+
+    <userTask id="finance_review" name="财务审批" flowable:assignee="${financeAssignee}" />
+    <sequenceFlow id="flow_finance_gw" sourceRef="finance_review" targetRef="gw_finance" />
+
+    <exclusiveGateway id="gw_finance" name="财务是否通过" default="flow_finance_reject" />
+    <sequenceFlow id="flow_finance_approve" sourceRef="gw_finance" targetRef="approved_end">
+      <conditionExpression xsi:type="tFormalExpression" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">${approved == true}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="flow_finance_reject" sourceRef="gw_finance" targetRef="rejected_end" />
+
+    <endEvent id="approved_end" name="审批通过" />
+    <endEvent id="rejected_end" name="审批驳回" />
+  </process>
+</definitions>

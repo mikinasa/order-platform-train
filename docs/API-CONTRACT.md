@@ -109,3 +109,17 @@ Redis Lua 原子接口限流：`@RateLimit(key, limit, window)`，超限返回 H
 - `scripts/stress-test.ps1`：并发梯度压测，输出 `_runtime/stress-report.csv`
 - `scripts/fault-inject.ps1`：PENDING 消息 / 超时订单 / 低库存 / 死信消息造数
 - `scripts/extend-regression.ps1`（`extend` 分支）：方案 A 19 项端到端回归（地址快照、购物车与批量下单、优惠券核销与回退、退款审核、限流与脱敏审计）
+- `scripts/flowable-regression.ps1`（`extend` 分支）：Flowable 分级审批 16 项回归（一级/二级/三级路径、驳回恢复订单、历史轨迹）
+## Flowable 退款审批流（仅 extend 分支）
+
+| 方法 | 路径 | 权限编码 | 说明 |
+| --- | --- | --- | --- |
+| GET | `/order/refund/process/definition` | `order:refund:list` | 流程定义部署状态与版本（key=`refundApproval`） |
+| POST | `/order/refund/process/start` | `order:refund:apply` | 启动退款审批流（body: `{refundNo}`），申请退款时自动触发 |
+| GET | `/order/refund/tasks?assignee=` | `order:refund:task:list` | 待办审批任务列表（`assignee` 为空返回全部） |
+| POST | `/order/refund/tasks/complete` | `order:refund:task:complete` | 审批通过/驳回（body: `{taskId, approve, comment}`） |
+| GET | `/order/refund/process/status?refundNo=` | `order:refund:list` | 流程实例状态、当前活动节点与历史审批轨迹 |
+
+分级规则（BPMN 排他网关）：金额 ≤ 200 客服初审通过即结束；200 < 金额 ≤ 1000 需客服 + 主管；金额 > 1000 需客服 + 主管 + 财务。任一节点驳回直接结束并恢复订单原状态；全部通过后调用 `auditRefund` 回滚库存与优惠券。审批接口在多节点流转时返回 `NEXT:<taskDefinitionKey>`（如 `NEXT:manager_review`），流程结束返回 `APPROVED` 或 `REJECTED`。`POST /order/refund/audit` 保留管理员直审，会先终止未结束流程实例避免悬挂任务。
+
+首次初始化需导入 `sql/flowable-schema.sql`（39 张 `ACT_*` 表，版本 `8.0.0.0`），`scripts/init-db.bat` 已包含该步骤；流程定义 `processes/refund-approval.bpmn20.xml` 在首次启动或定义缺失时由 `RefundWorkflowService.deployIfMissing()` 自动补部署。
