@@ -3,7 +3,7 @@
 | 项目 | 内容 |
 | --- | --- |
 | 对应需求 | `docs/REQUIREMENTS.md`（FR-01 ～ FR-29） |
-| 文档版本 | V1.0 |
+| 文档版本 | V1.1（同步角色权限重排） |
 | 编写方 | 技术负责人 |
 | 代码基线 | `main` 为学员起点基座；`prd` 为完整参考实现 |
 
@@ -128,7 +128,7 @@ Nacos (8848/18080) 提供配置与注册；启动顺序：Nacos → System → D
 - **防击穿**：缓存未命中时用 Redis `SETNX ord:product:lock:{id}` 互斥锁，仅获得锁的线程回源数据库并回填缓存。
 - **写后删缓存**：`add` / `edit` / `delete` 成功后删除详情与库存相关缓存，保证写后立即读到新值。
 - **命中率统计**：Redis 计数 `ord:cache:hit` / `ord:cache:miss`，`GET /order/product/cache/stats` 返回 `hitCount`、`missCount`、`hitRate`。
-- **低库存告警**：`stockAlertJob` 扫描上架且 `stock < warning_stock` 的商品，用 `SETNX ord:stock:alert:{id}` 1 小时去重，写 `sys_announcement` 与 `sys_announcement_send` 给管理员。
+- **低库存告警**：`stockAlertJob` 扫描上架且 `stock < warning_stock` 的商品，用 `SETNX ord:stock:alert:{id}` 1 小时去重，写 `sys_announcement`（`notice_type='system'`）与 `sys_announcement_send`（`user_id` 取 `sys_user.id`）给商品与营销运营 `zhangsan`。
 
 ### 3.2 下单、库存扣减与抢购（FR-05 ～ FR-08、FR-25）
 
@@ -160,7 +160,7 @@ return 1
 下单事务：写订单/明细/流水 + ord_message_log(PENDING, payload=事件JSON)
    ↓ 事务提交后（TransactionSynchronization.afterCommit）
 发布者：RabbitTemplate 发送 → ConfirmCallback / ReturnCallback
-   ├─ 成功：markSent → 消费端幂等处理 → markConsumed → 写 sys_announcement
+   ├─ 成功：markSent → 消费端幂等处理 → markConsumed → 写 sys_announcement（notice_type=system，收件人为下单客户 sys_user.id）
    └─ 失败：保留 PENDING，由 retryPendingMessageJob 或 /order/order/dlq/retry 重投
 消费端：手动 ACK；业务异常 basicNack 入 order.dlx.queue；重复 message_id 直接 ACK
 ```
@@ -196,6 +196,18 @@ return 1
 ## 四、接口与权限设计
 
 所有接口经网关 `/jeecgboot` 代理，携带 `X-Access-Token`；按钮权限由后端 `@RequiresPermissions` 与前端 `v-auth` 双向校验，权限定义见 `sql/init.sql` 与 `sql/order-permissions.sql`。新增权限入库后须清理 Redis `shiro:cache:*authorizationCache*`，否则接口仍返回 510。
+
+**角色授权矩阵（`sql/init.sql` 末尾「教学业务角色重排」段落）**
+
+| 角色（`sys_role.role_code`） | 账号 | 默认首页（`sys_role_index`） | 实训业务菜单 / 权限边界 |
+| --- | --- | --- | --- |
+| `admin` | `admin` | `/system/user` | 仅用户管理/角色管理，零 `order:` 权限，不参与实训业务 |
+| `product_manager` | `zhangsan` | `/order/OrdProductList` | 商品管理（增删改查、图片、缓存统计、低库存预警） |
+| `customer` | `ceshi` | `/order/OrdOrderList` | 订单管理（下单/抢购/支付/取消/导出/轨迹），商品仅只读选品按钮（`order_product_readonly` 隐藏菜单） |
+| `fulfillment` | `lisi` | `/order/OrdOrderList` | `main` 基座不预置；`prd` 起负责订单发货/完成与库存流水 |
+| `ops_audit` | `wangwu` | `/order/OrdReconcileList` | `main` 基座不预置；`prd` 起负责对账记录、消息运维与死信重投 |
+
+前端菜单由 `GET /sys/permission/getUserPermissionByToken`（`X-Version: v3`）返回，按钮由 `v-auth` 控制，接口由 `@RequiresPermissions` 兜底；调整权限后须清理 Redis `shiro:cache:*authorizationCache*` 与 `sys:cache:*`。
 
 | 方法 | 路径 | 权限编码 | 覆盖需求 |
 | --- | --- | --- | --- |
@@ -244,7 +256,7 @@ return 1
 
 ## 七、部署与验收门禁
 
-- 初始化：`scripts/init-db.bat` 导入 `sql/init.sql` + `sql/order-tables.sql`；`scripts/import-nacos-config.bat` 导入 `jeecg-dev.yaml`；`-Dfile.encoding=UTF-8` 统一编码。
+- 初始化：`scripts/init-db.bat` 导入 `sql/init.sql` + `sql/order-tables.sql`；`scripts/import-nacos-config.bat` 导入 `jeecg-dev.yaml`；`-Dfile.encoding=UTF-8` 统一编码；SQL 导入用原始字节 + `--default-character-set=utf8mb4`，切勿用 PowerShell 管道 `Get-Content | mysql`，中文会变成 `???`。
 - 启动顺序：Nacos → System(7001) → Demo(7002) → Gateway(9999) → xxl-job-admin(9080) → MinIO(9000/9001，拓展) → 前端(3100)。
 - 门禁：后端编译通过、业务模块单测 9/9、前端构建通过、`scripts/api-regression.ps1` 19/19 PASS；压测与故障注入按 `scripts/stress-test.ps1`、`scripts/fault-inject.ps1` 执行并留档。
 - 详细接口见 `docs/API-CONTRACT.md`，逐步实现见 `docs/TASK-CARDS.md`，本地环境见 `docs/LOCAL-SETUP.md`，排障见 `docs/TROUBLESHOOTING.md`。
