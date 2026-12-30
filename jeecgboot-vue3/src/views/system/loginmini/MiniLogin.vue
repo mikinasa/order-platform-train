@@ -2,23 +2,35 @@
   <div :class="prefixCls" class="login-background-img">
     <AppLocalePicker class="absolute top-4 right-4 enter-x xl:text-gray-600" :showText="false"/>
     <AppDarkModeToggle class="absolute top-3 right-7 enter-x" />
-    <div class="aui-logo" v-if="!getIsMobile">
-      <div>
-        <h3>
-          <img :src="logoImg" alt="jeecg" />
-        </h3>
-      </div>
+    <div class="aui-logo order-brand" v-if="!getIsMobile">
+      <img :src="logoImg" alt="订单履约与抢购平台" />
+      <span class="order-brand-title">订单履约与抢购平台</span>
     </div>
     <div v-else class="aui-phone-logo">
-      <img :src="logoImg" alt="jeecg" />
+      <img :src="logoImg" alt="订单履约与抢购平台" />
     </div>
     <div v-show="type === 'login'">
       <div class="aui-content">
         <div class="aui-container">
           <div class="aui-form">
-            <div class="aui-image">
-              <div class="aui-image-text">
-                <img :src="adTextImg" />
+            <div class="aui-image order-hero">
+              <div class="aui-image-text order-hero-inner">
+                <div class="order-hero-badge">
+                  <span class="order-hero-dot"></span>
+                  12 天 Java 全栈实战实训
+                </div>
+                <h1 class="order-hero-title">订单履约与抢购平台</h1>
+                <p class="order-hero-desc">商品、库存、订单、消息与审批一条业务主链，面向真实项目开发流程的完整教学实训平台</p>
+                <div class="order-hero-cards">
+                  <div v-for="item in highlights" :key="item.index" class="order-hero-card">
+                    <span class="order-hero-index">{{ item.index }}</span>
+                    <strong>{{ item.title }}</strong>
+                    <small>{{ item.desc }}</small>
+                  </div>
+                </div>
+                <div class="order-hero-tags">
+                  <span v-for="tag in stack" :key="tag">{{ tag }}</span>
+                </div>
               </div>
             </div>
             <div class="aui-formBox">
@@ -123,35 +135,7 @@
                   </div>
                 </div>
               </div>
-              <a-form @keyup.enter.native="loginHandleClick">
-                <div class="aui-flex aui-third-text">
-                  <div class="aui-flex-box aui-third-border">
-                    <span>{{ t('sys.login.otherSignIn') }}</span>
-                  </div>
-                </div>
-                <div class="aui-flex" :class="`${prefixCls}-sign-in-way`">
-                  <div class="aui-flex-box">
-                    <div class="aui-third-login">
-                      <a title="github" @click="onThirdLogin('github')"><GithubFilled /></a>
-                    </div>
-                  </div>
-                  <div class="aui-flex-box">
-                    <div class="aui-third-login">
-                      <a title="企业微信" @click="onThirdLogin('wechat_enterprise')"><icon-font class="item-icon" type="icon-qiyeweixin3" /></a>
-                    </div>
-                  </div>
-                  <div class="aui-flex-box">
-                    <div class="aui-third-login">
-                      <a title="钉钉" @click="onThirdLogin('dingtalk')"><DingtalkCircleFilled /></a>
-                    </div>
-                  </div>
-                  <div class="aui-flex-box">
-                    <div class="aui-third-login">
-                      <a title="微信" @click="onThirdLogin('wechat_open')"><WechatFilled /></a>
-                    </div>
-                  </div>
-                </div>
-              </a-form>
+              <div class="order-form-footer">订单履约与抢购平台 · 教学实训版</div>
             </div>
           </div>
         </div>
@@ -166,9 +150,6 @@
     <div v-if="codeLoginLoaded" v-show="type === 'codeLogin'" :class="`${prefixCls}-form`">
       <MiniCodelogin ref="codeRef" @go-back="goBack" @success="handleSuccess" />
     </div>
-    <!-- 第三方登录相关弹框 -->
-    <ThirdModal ref="thirdModalRef"></ThirdModal>
-
     <!-- 图片验证码弹窗 -->
     <CaptchaModal @register="captchaRegisterModal" @ok="getLoginCode" />
   </div>
@@ -181,25 +162,20 @@
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useI18n } from '/@/hooks/web/useI18n';
   import { SmsEnum } from '/@/views/sys/login/useLogin';
-  import ThirdModal from '/@/views/sys/login/ThirdModal.vue';
   const MiniForgotpad = defineAsyncComponent(() => import('./MiniForgotpad.vue'));
   const MiniRegister = defineAsyncComponent(() => import('./MiniRegister.vue'));
   const MiniCodelogin = defineAsyncComponent(() => import('./MiniCodelogin.vue'));
-  import logoImg from '/@/assets/loginmini/icon/jeecg_logo.png';
-  import adTextImg from '/@/assets/loginmini/icon/jeecg_ad_text.png';
+  import logoImg from '/@/assets/images/logo.svg';
   import { AppLocalePicker, AppDarkModeToggle } from '/@/components/Application';
   import { useLocaleStore } from '/@/store/modules/locale';
   import { createLocalStorage } from '/@/utils/cache';
   import { useDesign } from "/@/hooks/web/useDesign";
   import { useAppInject } from "/@/hooks/web/useAppInject";
-  import { GithubFilled, WechatFilled, DingtalkCircleFilled } from '@ant-design/icons-vue';
-  import '/@/utils/iconfont2';
   import CaptchaModal from '@/components/jeecg/captcha/CaptchaModal.vue';
   import { useModal } from "@/components/Modal";
   import { ExceptionEnum } from "@/enums/exceptionEnum";
   import { encryptAESCBC } from '/@/utils/cipher';
   import { defHttp } from "@/utils/http/axios";
-  import { IconFont } from '/@/utils/iconfont2';
 
   const { prefixCls } = useDesign('mini-login');
   const { notification, createMessage } = useMessage();
@@ -208,6 +184,13 @@
   const $ls = createLocalStorage();
   const localeStore = useLocaleStore();
   const showLocale = localeStore.getShowPicker;
+  const highlights = [
+    { index: '01', title: '商品与库存', desc: 'Redis + Lua 原子预扣，库存流水可追溯' },
+    { index: '02', title: '订单状态机', desc: '从下单到履约，状态流转强校验留痕' },
+    { index: '03', title: '可靠消息与调度', desc: 'RabbitMQ 本地消息表 + xxl-job 补偿对账' },
+    { index: '04', title: '审批与对象存储', desc: 'Flowable 分级审批，MinIO 商品图片闭环' },
+  ];
+  const stack = ['Spring Boot 4', 'Nacos', 'Redis', 'RabbitMQ', 'xxl-job', 'Flowable', 'MinIO', 'Vue3'];
   const randCodeData = reactive<any>({
     randCodeImage: '',
     requestCodeSuccess: false,
@@ -233,8 +216,6 @@
     loginOrgCode: '',
   });
   const loginRef = ref();
-  //第三方登录弹窗
-  const thirdModalRef = ref();
   //扫码登录
   const codeRef = ref();
   //是否显示获取验证码
@@ -502,14 +483,6 @@
   }
 
   /**
-   * 第三方登录
-   * @param type
-   */
-  function onThirdLogin(type) {
-    thirdModalRef.value.onThirdLogin(type);
-  }
-
-  /**
    * 忘记密码
    */
   function forgetHandelClick() {
@@ -634,20 +607,276 @@
       color: #9a9a9a;
     }
   }
+
+  // ===== 订单履约与抢购平台 · 项目主题（替换 JeecgBoot 默认视觉） =====
+  &.login-background-img {
+    background-image: linear-gradient(145deg, #e8f4f3 0%, #eaf2f9 55%, #dff0ec 100%);
+    background-size: cover;
+    min-height: 100vh;
+  }
+
+  .aui-container {
+    max-width: 1120px;
+    max-height: 92vh;
+    overflow-y: auto;
+    border-radius: 12px;
+    box-shadow: 0 18px 60px rgba(7, 27, 47, 0.16);
+  }
+
+  .aui-form {
+    background: transparent;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .aui-logo {
+    width: auto;
+    height: auto;
+    top: 4%;
+    left: 6%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    h3 {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0;
+    }
+
+    img {
+      width: 40px;
+      height: 40px;
+    }
+  }
+
+  .order-brand-title {
+    font-size: 19px;
+    font-weight: 700;
+    color: #0f766e;
+    letter-spacing: 0.5px;
+  }
+
+  .aui-phone-logo img {
+    width: 36px;
+    height: 36px;
+  }
+
+  .aui-image {
+    position: relative;
+    flex-basis: 58%;
+    -webkit-flex-basis: 58%;
+    padding: 52px 48px;
+    background-color: #071b2f;
+    background-image: linear-gradient(145deg, #071b2f 0%, #0b3546 48%, #0f766e 100%);
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      opacity: 0.12;
+      background-image: linear-gradient(rgba(255, 255, 255, 0.35) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.35) 1px, transparent 1px);
+      background-size: 44px 44px;
+    }
+
+    &::after {
+      content: '';
+      position: absolute;
+      top: -140px;
+      right: -120px;
+      width: 380px;
+      height: 380px;
+      border-radius: 50%;
+      background: rgba(20, 184, 166, 0.28);
+      filter: blur(70px);
+    }
+  }
+
+  .aui-image-text {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    top: auto;
+    left: auto;
+  }
+
+  .order-hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 13px;
+    border-radius: 999px;
+    border: 1px solid rgba(153, 246, 228, 0.35);
+    background: rgba(15, 118, 110, 0.35);
+    color: #ccfbf1;
+    font-size: 12px;
+    letter-spacing: 0.4px;
+  }
+
+  .order-hero-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #5eead4;
+    box-shadow: 0 0 8px #5eead4;
+  }
+
+  .order-hero-title {
+    margin-top: 18px;
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #fff;
+    letter-spacing: 1px;
+  }
+
+  .order-hero-desc {
+    margin-top: 12px;
+    max-width: 460px;
+    font-size: 13px;
+    line-height: 1.8;
+    color: rgba(224, 242, 254, 0.86);
+  }
+
+  .order-hero-cards {
+    margin-top: 24px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .order-hero-card {
+    padding: 11px 13px;
+    border-radius: 8px;
+    border: 1px solid rgba(204, 251, 241, 0.18);
+    background: rgba(255, 255, 255, 0.07);
+    backdrop-filter: blur(4px);
+
+    strong {
+      display: block;
+      margin-top: 2px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    small {
+      display: block;
+      margin-top: 3px;
+      font-size: 11px;
+      line-height: 1.5;
+      color: rgba(224, 242, 254, 0.72);
+    }
+  }
+
+  .order-hero-index {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: #5eead4;
+  }
+
+  .order-hero-tags {
+    margin-top: 18px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+
+    span {
+      padding: 3px 9px;
+      border-radius: 4px;
+      background: rgba(7, 27, 47, 0.42);
+      border: 1px solid rgba(204, 251, 241, 0.16);
+      color: rgba(224, 242, 254, 0.84);
+      font-size: 10px;
+    }
+  }
+
+  .aui-formBox {
+    flex-basis: 42%;
+    -webkit-flex-basis: 42%;
+    padding: 34px 28px 28px;
+    background: #fff;
+  }
+
+  .aui-form-nav .aui-flex-box {
+    font-size: 17px;
+    font-weight: 600;
+    color: #334155;
+  }
+
+  .activeNav::after {
+    background: #0f766e;
+    width: 36px;
+    margin-left: -18px;
+  }
+
+  .aui-inputClear:focus,
+  .aui-inputClear:hover {
+    border-bottom: 1px solid #0f766e;
+  }
+
+  .aui-forget a,
+  .phone .aui-inputClear .aui-code a {
+    color: #0f766e;
+  }
+
+  .aui-get-code {
+    background: #fff;
+    color: #0f766e;
+    border: 1px solid #0f766e;
+  }
+
+  .aui-link-login {
+    background: linear-gradient(90deg, #0f766e, #0d9488);
+    border: none;
+  }
+
+  .aui-formButton a {
+    background: linear-gradient(90deg, #0f766e, #0d9488);
+    border: none;
+  }
+
+  .aui-formButton .aui-linek-code {
+    background: #fff;
+    color: #334155;
+    border: 1px solid #d7e2e6;
+
+    &:hover {
+      color: #0f766e;
+      border-color: #0f766e;
+    }
+  }
+
+  .order-form-footer {
+    margin-top: 14px;
+    text-align: center;
+    font-size: 11px;
+    color: #8aa0ad;
+    letter-spacing: 0.4px;
+  }
 </style>
 
 <style lang="less">
 @prefix-cls: ~'@{namespace}-mini-login';
 @dark-bg: #293146;
 
+// 统一登录相关子页面的品牌背景，替换 JeecgBoot 默认蓝色插图
+.aui-image {
+  background-color: #071b2f !important;
+  background-image: linear-gradient(145deg, #071b2f 0%, #0b3546 48%, #0f766e 100%) !important;
+}
+
 html[data-theme='dark'] {
   .@{prefix-cls} {
     background-color: @dark-bg !important;
-    background-image: none;
+    background-image: linear-gradient(145deg, #071b2f 0%, #0b3546 100%) !important;
 
-    &::before {
-      background-image: url(/@/assets/svg/login-bg-dark.svg);
-    }
     .aui-inputClear{
       background-color: #232a3b !important;
     }
