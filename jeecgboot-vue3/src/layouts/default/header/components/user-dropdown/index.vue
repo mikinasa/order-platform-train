@@ -46,7 +46,7 @@
   import { useModal } from '/@/components/Modal';
   import { useMessage } from '/src/hooks/web/useMessage';
   import { useGo } from '/@/hooks/web/usePage';
-  import headerImg from '/@/assets/images/header.jpg';
+  import headerImg from '/@/assets/images/logo.svg';
   import { propTypes } from '/@/utils/propTypes';
   import { openWindow } from '/@/utils';
 
