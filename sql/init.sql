@@ -2811,3 +2811,30 @@ INSERT INTO `sys_role_permission` (`id`, `role_id`, `permission_id`, `data_rule_
 INSERT INTO `sys_role_permission` (`id`, `role_id`, `permission_id`, `data_rule_ids`, `operate_date`, `operate_ip`) VALUES ('srp_002_order_root', '2026122800000000002', 'order_root', NULL, NOW(), NULL), ('srp_002_order_product_menu', '2026122800000000002', 'order_product_menu', NULL, NOW(), NULL), ('srp_002_order_product_list', '2026122800000000002', 'order_product_list', NULL, NOW(), NULL), ('srp_002_order_product_detail', '2026122800000000002', 'order_product_detail', NULL, NOW(), NULL), ('srp_002_order_order_menu', '2026122800000000002', 'order_order_menu', NULL, NOW(), NULL), ('srp_002_order_order_list', '2026122800000000002', 'order_order_list', NULL, NOW(), NULL), ('srp_002_order_order_create', '2026122800000000002', 'order_order_create', NULL, NOW(), NULL), ('srp_002_order_order_detail', '2026122800000000002', 'order_order_detail', NULL, NOW(), NULL);
 INSERT INTO `sys_user_role` (`id`, `user_id`, `role_id`, `tenant_id`) VALUES ('sur_pm_zhangsan', '3d464b4ea0d2491aab8a7bde74c57e95', '2026122800000000001', 0);
 INSERT INTO `sys_user_role` (`id`, `user_id`, `role_id`, `tenant_id`) VALUES ('sur_os_ceshi', '1714471285016895490', '2026122800000000002', 0);
+
+-- ----------------------------
+-- 教学业务角色重排：商品与营销运营 + 商城客户 + 纯系统管理员（admin 仅系统管理）
+-- 学员在 prd 阶段按业务扩展新增履约/运维等角色
+-- ----------------------------
+INSERT IGNORE INTO `sys_permission`
+(`id`, `parent_id`, `name`, `url`, `component`, `is_route`, `menu_type`, `perms`, `perms_type`, `sort_no`, `icon`, `is_leaf`, `hidden`, `description`, `create_by`, `create_time`, `del_flag`, `rule_flag`, `status`)
+VALUES
+('order_product_readonly', 'order_product_menu', '商品只读选品', NULL, NULL, 0, 2, 'order:product:list', '0', NULL, NULL, 1, 0, '下单弹窗选品只读权限，不展示商品管理菜单', 'admin', NOW(), 0, 0, '1');
+
+UPDATE `sys_role` SET `role_name`='商品与营销运营', `role_code`='product_manager', `description`='维护商品主数据与图片，不参与交易' WHERE `id`='2026122800000000001';
+UPDATE `sys_role` SET `role_name`='商城客户', `role_code`='customer', `description`='浏览商品、创建订单，不参与商品维护' WHERE `id`='2026122800000000002';
+
+DELETE FROM `sys_role_permission` WHERE `permission_id` LIKE 'order\_%';
+UPDATE `sys_user` SET `user_identity`=1 WHERE `username`='admin';
+
+INSERT IGNORE INTO `sys_role_permission` (`id`, `role_id`, `permission_id`, `operate_date`)
+SELECT CONCAT('srp_v2_pm_', p.id), '2026122800000000001', p.id, NOW()
+FROM `sys_permission` p WHERE p.id IN ('order_root','order_product_menu','order_product_add','order_product_edit','order_product_delete','order_product_detail','order_product_uploadImage');
+
+INSERT IGNORE INTO `sys_role_permission` (`id`, `role_id`, `permission_id`, `operate_date`)
+SELECT CONCAT('srp_v2_cus_', p.id), '2026122800000000002', p.id, NOW()
+FROM `sys_permission` p WHERE p.id IN ('order_root','order_product_readonly','order_product_detail','order_order_menu','order_order_create','order_order_detail');
+
+INSERT IGNORE INTO `sys_role_index` (`id`, `role_code`, `url`, `component`, `is_route`, `priority`, `status`, `create_by`, `create_time`, `update_by`, `update_time`, `sys_org_code`, `relation_type`) VALUES
+('home_admin', 'admin', '/system/user', 'system/user/index', 1, 0, '1', 'admin', NOW(), 'admin', NOW(), NULL, 'USER'),
+('home_zhangsan', 'zhangsan', '/order/OrdProductList', 'order/OrdProductList', 1, 0, '1', 'admin', NOW(), 'admin', NOW(), NULL, 'USER');
