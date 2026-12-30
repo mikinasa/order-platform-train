@@ -4,14 +4,15 @@ import { defineStore } from 'pinia';
 import { store } from '/@/store';
 import { RoleEnum } from '/@/enums/roleEnum';
 import { PageEnum } from '/@/enums/pageEnum';
-import { ROLES_KEY, TOKEN_KEY, USER_INFO_KEY, LOGIN_INFO_KEY, DB_DICT_DATA_KEY, DB_DICT_VERSION_KEY, TENANT_ID, OAUTH2_THIRD_LOGIN_TENANT_ID } from '/@/enums/cacheEnum';
+import { ROLES_KEY, TOKEN_KEY, USER_INFO_KEY, LOGIN_INFO_KEY, DB_DICT_DATA_KEY, DB_DICT_VERSION_KEY, TENANT_ID, OAUTH2_THIRD_LOGIN_TENANT_ID, MULTIPLE_TABS_KEY } from '/@/enums/cacheEnum';
 import { getAuthCache, setAuthCache, removeAuthCache } from '/@/utils/auth';
+import { Persistent } from '/@/utils/cache/persistent';
 import { GetUserInfoModel, LoginParams, ThirdLoginParams } from '/@/api/sys/model/userModel';
 import { doLogout, getUserInfo, loginApi, phoneLoginApi, thirdLogin } from '/@/api/sys/user';
 import { queryAllDictItems } from '/@/views/system/dict/dict.api';
 import { useI18n } from '/@/hooks/web/useI18n';
 import { useMessage } from '/@/hooks/web/useMessage';
-import { router } from '/@/router';
+import { resetRouter, router } from '/@/router';
 import { usePermissionStore } from '/@/store/modules/permission';
 import { RouteRecordRaw } from 'vue-router';
 import { PAGE_NOT_FOUND_ROUTE } from '/@/router/routes/basic';
@@ -328,6 +329,13 @@ export const useUserStore = defineStore('app-user', {
       this.setUserInfo(null);
       this.setLoginInfo(null);
       this.setTenant(null);
+      this.setRoleList([]);
+      // 退出登录时清理上一个用户的页签与权限路由缓存，避免切换账号后残留旧页面
+      const { useMultipleTabStore } = await import('/@/store/modules/multipleTab');
+      useMultipleTabStore().resetState();
+      Persistent.setLocal(MULTIPLE_TABS_KEY, [], true);
+      usePermissionStore().resetState();
+      resetRouter();
       // 代码逻辑说明: 【TV360X-23】退出登录后会提示「Token时效，请重新登录」
       setTimeout(() => {
         this.setAllDictItems(null);
@@ -347,13 +355,8 @@ export const useUserStore = defineStore('app-user', {
         goLogin && await router.push({ name:"Login",query:{ tenantId:tenantId }})
       }else{
         // 代码逻辑说明: 修复登录成功后，没有正确重定向的问题
-        goLogin && (await router.push({
-          path: PageEnum.BASE_LOGIN,
-          query: {
-            // 传入当前的路由，登录成功后跳转到当前路由
-            redirect: router.currentRoute.value.fullPath,
-          }
-        }));
+        // 主动退出登录不携带 redirect，换账号登录后始终从首页进入
+        goLogin && (await router.push({ path: PageEnum.BASE_LOGIN }));
 
       }
     },
