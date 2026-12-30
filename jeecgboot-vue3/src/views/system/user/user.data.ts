@@ -26,6 +26,7 @@ export const columns: BasicColumn[] = [
     customRender: render.renderAvatar,
   },*/
   {
+    ifShow: false,
     title: '性别',
     dataIndex: 'sex',
     width: 80,
@@ -53,6 +54,7 @@ export const columns: BasicColumn[] = [
     }
   },
   {
+    ifShow: false,
     title: '部门',
     width: 150,
     resizable: true,
@@ -129,6 +131,7 @@ export const recycleColumns: BasicColumn[] = [
     customRender: render.renderAvatar,
   },
   {
+    ifShow: false,
     title: '性别',
     dataIndex: 'sex',
     width: 80,
@@ -153,6 +156,7 @@ export const searchFormSchema: FormSchema[] = [
    //colProps: { span: 6 },
   },
   {
+    ifShow: false,
     label: '性别',
     field: 'sex',
     component: 'JDictSelectTag',
@@ -241,6 +245,7 @@ export const formSchema: FormSchema[] = [
     component: 'Input',
   },
   {
+    ifShow: false,
     label: '工号',
     field: 'workNo',
     required: false,
@@ -257,6 +262,7 @@ export const formSchema: FormSchema[] = [
     },
   },*/
   {
+    ifShow: false,
     label: '职务',
     field: 'positionType',
     required: false,
@@ -328,7 +334,6 @@ export const formSchema: FormSchema[] = [
     },
   },
   {
-    ifShow: false,
     label: '主岗位',
     field: 'mainDepPostId',
     component: 'JSelectDepartPost',
@@ -345,7 +350,6 @@ export const formSchema: FormSchema[] = [
     },
   },
   {
-    ifShow: false,
     label: '兼职岗位',
     field: 'otherDepPostId',
     component: 'JSelectDepartPost',
@@ -361,6 +365,7 @@ export const formSchema: FormSchema[] = [
     },
   },
   {
+    ifShow: false,
     label: '租户',
     field: 'relTenantIds',
     component: 'JSearchSelect',
@@ -371,6 +376,7 @@ export const formSchema: FormSchema[] = [
     },
   },
   {
+    ifShow: false,
     label: '身份',
     field: 'userIdentity',
     component: 'RadioGroup',
@@ -388,7 +394,6 @@ export const formSchema: FormSchema[] = [
     },
   },
   {
-    ifShow: false,
     label: '负责部门',
     field: 'departIds',
     component: 'Select',
@@ -423,9 +428,10 @@ export const formSchema: FormSchema[] = [
         }, () => displayLabel);
       }
     },
-    ifShow: ({ values }) => values.userIdentity == 2,
+    ifShow: false,
   },
   {
+    ifShow: false,
     label: '排序',
     field: 'sort',
     component: 'InputNumber',
@@ -438,6 +444,7 @@ export const formSchema: FormSchema[] = [
     }
   },
   {
+    ifShow: false,
     label: '头像',
     field: 'avatar',
     component: 'JImageUpload',
@@ -446,11 +453,13 @@ export const formSchema: FormSchema[] = [
     },
   },
   {
+    ifShow: false,
     label: '生日',
     field: 'birthday',
     component: 'DatePicker',
   },
   {
+    ifShow: false,
     label: '性别',
     field: 'sex',
     component: 'JDictSelectTag',
@@ -461,6 +470,7 @@ export const formSchema: FormSchema[] = [
     },
   },
   {
+    ifShow: false,
     label: '邮箱',
     field: 'email',
     component: 'Input',
@@ -485,12 +495,14 @@ export const formSchema: FormSchema[] = [
     },
   },
   {
+    ifShow: false,
     label: '座机',
     field: 'telephone',
     component: 'Input',
     rules: [{ pattern: /^0\d{2,3}-[1-9]\d{6,7}$/, message: '请输入正确的座机号码' }],
   },
   {
+    ifShow: false,
     label: '工作流引擎',
     field: 'activitiSync',
     defaultValue: 1,
@@ -502,6 +514,7 @@ export const formSchema: FormSchema[] = [
     },
   },
   {
+    ifShow: false,
     label: '隐藏联系方式',
     field: 'izHideContact',
     defaultValue: '0',
@@ -572,6 +585,7 @@ export const userTenantColumns: BasicColumn[] = [
     width: 100,
   },
   {
+    ifShow: false,
     title: '部门',
     width: 150,
     dataIndex: 'orgCodeTxt',
@@ -607,6 +621,7 @@ export const userTenantFormSchema: FormSchema[] = [
     colProps: { span: 6 },
   },
   {
+    ifShow: false,
     label: '性别',
     field: 'sex',
     component: 'JDictSelectTag',
