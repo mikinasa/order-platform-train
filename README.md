@@ -79,3 +79,7 @@ scripts\start-middleware.bat  :: 按本机路径拉起 Redis / RabbitMQ / Nacos 
 - 功能：登录与权限 → 商品 → 下单 → 异步事件 → 超时关单 → 日终对账全链路可演示
 - 工程：`mvn -DskipTests compile` 与 `pnpm build` 通过，本地一键启动全部中间件
 - 产出：接口文档、架构图、JMeter 压测对比报告、3 分钟演示视频、简历项目描述
+
+## 六、端到端自测
+
+`extend` 完整功能从头到尾怎么测、用哪个账号、何时切换账号，见 `docs/SELF-TEST-GUIDE.md`；功能与业务逻辑详解见 `docs/FEATURES.md`。
