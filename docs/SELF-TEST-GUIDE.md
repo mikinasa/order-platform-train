@@ -105,7 +105,7 @@
 
 1. **创建订单**：进入「订单管理」→「创建订单」，选 `SKU-10001 无线蓝牙耳机`，数量 `1`，提交。记下订单号 `ORD...`。
    - 预期：`ord_order` 状态 `CREATED`、`user_id=ceshi`，`ord_order_item` 1 条，`ord_product.stock` 减 1，`ord_stock_log` 新增 `ORDER_DEDUCT` 负数流水。
-2. **消息链路**：由于站内信按 `event.userId()` 投递，在 `ceshi` 的「消息中心」能看到发给自己的「订单创建通知」；RabbitMQ 控制台 `http://localhost:15672` 的 `order.created.queue` 有入队/出队记录。若要查看 `ord_message_log` 的 `PENDING → SENT → CONSUMED` 状态机，留到阶段 7 切换 `admin` 后在「消息运维」统一查看。
+2. **消息链路**：MQ 消费后会向 `ceshi` 写入一条真实站内信（`notice_type='system'`、`sys_announcement_send.user_id` 为 `sys_user.id`），刷新页面后右上角小铃铛出现红色未读角标，点击弹出「订单创建通知：ORD...」；「消息中心」也能看到同一条消息，点开后自动标记已读。RabbitMQ 控制台 `http://localhost:15672` 的 `order.created.queue` 有入队/出队记录。若要查看 `ord_message_log` 的 `PENDING → SENT → CONSUMED` 状态机，留到阶段 7 切换 `admin` 后在「消息运维」统一查看。
 3. **状态机流转**：回到「订单管理」，对该订单依次执行行操作：
    - `CREATED` →「模拟支付」→ `PAID`
    - `PAID` →「发货」→ `SHIPPED`
@@ -186,7 +186,7 @@
 | **超时未支付订单自动关单** | `closeTimeoutOrderJob` | 制造一笔 30 分钟前的 `CREATED` 订单（或用故障脚本 `-Mode timeout`），执行后订单变 `TIMEOUT`，库存回滚并写 `ORDER_TIMEOUT` 流水 |
 | **订单日终对账** | `dailyReconcileJob` | 「对账记录」新增当天 `biz_date` 记录，比对 `ord_order_item` 金额与 `ord_stock_log` 扣减金额，正常显示「一致」`diff_amount=0` |
 | **本地消息表待发重投** | `retryPendingMessageJob` | 「消息运维」中 `PENDING` 记录被补偿重发 |
-| **低库存巡检告警** | `stockAlertJob` | `SKU-10005 入门级有线鼠标` 库存 5、预警阈值 10（已低于阈值），巡检后 `admin` 的「消息中心」出现「低库存预警」站内信（Redis `SETNX ord:stock:alert:*` 1 小时去重） |
+| **低库存巡检告警** | `stockAlertJob` | `SKU-10005 入门级有线鼠标` 库存 5、预警阈值 10（已低于阈值），巡检后 `admin` 右上角铃铛出现未读角标，「消息中心」出现「低库存预警」站内信（Redis `SETNX ord:stock:alert:*` 1 小时去重） |
 
 「调度日志」可查看每次手动触发的执行结果与日志。
 
