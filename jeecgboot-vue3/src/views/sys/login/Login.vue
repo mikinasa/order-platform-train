@@ -55,9 +55,6 @@
             class="relative w-full px-5 py-7 mx-auto rounded-lg sm:px-8 xl:px-6 enter-x"
           >
             <LoginForm />
-            <RegisterForm />
-            <MobileForm />
-            <QrCodeForm />
           </div>
           <div class="mt-6 hidden xl:block text-center form-footer">
             订单履约与抢购平台 · 教学实训版
@@ -71,9 +68,6 @@
   import { AppLogo } from '/@/components/Application';
   import { AppLocalePicker, AppDarkModeToggle } from '/@/components/Application';
   import LoginForm from './LoginForm.vue';
-  import RegisterForm from './RegisterForm.vue';
-  import MobileForm from './MobileForm.vue';
-  import QrCodeForm from './QrCodeForm.vue';
   import { useI18n } from '/@/hooks/web/useI18n';
   import { useDesign } from '/@/hooks/web/useDesign';
   import { useLocaleStore } from '/@/store/modules/locale';
