@@ -2963,8 +2963,8 @@ WHERE p.id LIKE 'order_%';
 -- ----------------------------
 -- 教学业务角色（用于演示 RBAC 角色权限差异）
 -- ----------------------------
-INSERT INTO `sys_role` (`id`, `role_name`, `role_code`, `description`, `create_by`, `create_time`, `update_by`, `update_time`, `tenant_id`) VALUES ('2026122800000000001', '商品管理员', 'product_manager', '维护商品与库存，不可操作订单', 'admin', NOW(), NULL, NULL, 0);
-INSERT INTO `sys_role` (`id`, `role_name`, `role_code`, `description`, `create_by`, `create_time`, `update_by`, `update_time`, `tenant_id`) VALUES ('2026122800000000002', '订单客服', 'order_service', '查看商品并创建订单，不可维护商品', 'admin', NOW(), NULL, NULL, 0);
+INSERT INTO `sys_role` (`id`, `role_name`, `role_code`, `description`, `create_by`, `create_time`, `update_by`, `update_time`, `tenant_id`) VALUES ('2026122800000000001', '商品管理员', 'product_manager', '维护商品主数据与图片，不参与交易与优惠券', 'admin', NOW(), NULL, NULL, 0);
+INSERT INTO `sys_role` (`id`, `role_name`, `role_code`, `description`, `create_by`, `create_time`, `update_by`, `update_time`, `tenant_id`) VALUES ('2026122800000000002', '订单客服', 'order_service', '商城下单用户：地址/购物车/领券/下单/支付/取消/申请退款，不含发货与审批', 'admin', NOW(), NULL, NULL, 0);
 INSERT INTO `sys_role_permission` (`id`, `role_id`, `permission_id`, `data_rule_ids`, `operate_date`, `operate_ip`) VALUES ('srp_001_order_root', '2026122800000000001', 'order_root', NULL, NOW(), NULL), ('srp_001_order_product_menu', '2026122800000000001', 'order_product_menu', NULL, NOW(), NULL), ('srp_001_order_product_add', '2026122800000000001', 'order_product_add', NULL, NOW(), NULL), ('srp_001_order_product_edit', '2026122800000000001', 'order_product_edit', NULL, NOW(), NULL), ('srp_001_order_product_delete', '2026122800000000001', 'order_product_delete', NULL, NOW(), NULL), ('srp_001_order_product_detail', '2026122800000000001', 'order_product_detail', NULL, NOW(), NULL);
 INSERT INTO `sys_role_permission` (`id`, `role_id`, `permission_id`, `data_rule_ids`, `operate_date`, `operate_ip`) VALUES ('srp_002_order_root', '2026122800000000002', 'order_root', NULL, NOW(), NULL), ('srp_002_order_product_menu', '2026122800000000002', 'order_product_menu', NULL, NOW(), NULL), ('srp_002_order_product_detail', '2026122800000000002', 'order_product_detail', NULL, NOW(), NULL), ('srp_002_order_order_menu', '2026122800000000002', 'order_order_menu', NULL, NOW(), NULL), ('srp_002_order_order_create', '2026122800000000002', 'order_order_create', NULL, NOW(), NULL), ('srp_002_order_order_detail', '2026122800000000002', 'order_order_detail', NULL, NOW(), NULL);
 INSERT INTO `sys_user_role` (`id`, `user_id`, `role_id`, `tenant_id`) VALUES ('sur_pm_zhangsan', '3d464b4ea0d2491aab8a7bde74c57e95', '2026122800000000001', 0);
@@ -2975,23 +2975,16 @@ INSERT INTO `xxl_job_info` (`id`, `job_group`, `job_desc`, `add_time`, `update_t
 (102, 3, '订单日终对账', NOW(), NOW(), 'admin', '', 'CRON', '0 0 2 * * ?', 'DO_NOTHING', 'FIRST', 'dailyReconcileJob', '', 'SERIAL_EXECUTION', 0, 0, 'BEAN', '', '', NOW(), '', 0, 0, 0),
 (103, 3, '本地消息表待发重投', NOW(), NOW(), 'admin', '', 'CRON', '0 0/2 * * * ?', 'DO_NOTHING', 'FIRST', 'retryPendingMessageJob', '20', 'SERIAL_EXECUTION', 0, 0, 'BEAN', '', '', NOW(), '', 1, 0, 0),
 (104, 3, '低库存巡检告警', NOW(), NOW(), 'admin', '', 'CRON', '0 0/10 * * * ?', 'DO_NOTHING', 'FIRST', 'stockAlertJob', '10', 'SERIAL_EXECUTION', 0, 0, 'BEAN', '', '', NOW(), '', 0, 0, 0);
-INSERT INTO `sys_role_permission` (`id`, `role_id`, `permission_id`, `operate_date`) VALUES ('srp_os_pay', '2026122800000000002', 'order_order_pay', NOW()), ('srp_os_cancel', '2026122800000000002', 'order_order_cancel', NOW()), ('srp_os_flash', '2026122800000000002', 'order_order_flash', NOW()), ('srp_os_dlq_retry', '2026122800000000002', 'order_order_dlq_retry', NOW()),
-('srp_os_ship', '2026122800000000002', 'order_order_ship', NOW()),
-('srp_os_complete', '2026122800000000002', 'order_order_complete', NOW()),
+INSERT INTO `sys_role_permission` (`id`, `role_id`, `permission_id`, `operate_date`) VALUES
+('srp_os_pay', '2026122800000000002', 'order_order_pay', NOW()),
+('srp_os_cancel', '2026122800000000002', 'order_order_cancel', NOW()),
+('srp_os_flash', '2026122800000000002', 'order_order_flash', NOW()),
 ('srp_os_export', '2026122800000000002', 'order_order_export', NOW()),
 ('srp_os_traces', '2026122800000000002', 'order_order_traces', NOW()),
 ('srp_pm_cache_stats', '2026122800000000001', 'order_product_cache_stats', NOW()),
-('srp_admin_upload_image', 'f6817f48af4fb3af11b9e8bf182f618b', 'order_product_uploadImage', NOW()),
 ('srp_pm_upload_image', '2026122800000000001', 'order_product_uploadImage', NOW());
 
-
--- 方案A扩展权限授权
-INSERT IGNORE INTO `sys_role_permission` (`id`, `role_id`, `permission_id`, `operate_date`)
-SELECT CONCAT('srp_ext_admin_', p.id), 'f6817f48af4fb3af11b9e8bf182f618b', p.id, NOW()
-FROM `sys_permission` p WHERE p.id IN ('order_address_menu','order_address_add','order_address_edit','order_address_delete','order_cart_menu','order_cart_add','order_cart_edit','order_cart_delete','order_coupon_menu','order_coupon_claim','order_refund_menu','order_refund_apply','order_refund_audit','order_refund_task_list','order_refund_task_complete','order_audit_menu','order_order_createBatch');
+-- 方案A扩展权限：订单客服仅获交易主链路（地址/购物车/领券/批量下单/申请退款）；发货/完成/审批/审计归管理员
 INSERT IGNORE INTO `sys_role_permission` (`id`, `role_id`, `permission_id`, `operate_date`)
 SELECT CONCAT('srp_ext_os_', p.id), '2026122800000000002', p.id, NOW()
-FROM `sys_permission` p WHERE p.id IN ('order_address_menu','order_address_add','order_address_edit','order_address_delete','order_cart_menu','order_cart_add','order_cart_edit','order_cart_delete','order_coupon_menu','order_coupon_claim','order_refund_menu','order_refund_apply','order_refund_audit','order_refund_task_list','order_refund_task_complete','order_audit_menu','order_order_createBatch');
-INSERT IGNORE INTO `sys_role_permission` (`id`, `role_id`, `permission_id`, `operate_date`)
-SELECT CONCAT('srp_ext_pm_', p.id), '2026122800000000001', p.id, NOW()
-FROM `sys_permission` p WHERE p.id IN ('order_coupon_menu','order_coupon_claim');
+FROM sys_permission p WHERE p.id IN ('order_address_menu','order_address_add','order_address_edit','order_address_delete','order_cart_menu','order_cart_add','order_cart_edit','order_cart_delete','order_coupon_menu','order_coupon_claim','order_refund_menu','order_refund_apply','order_order_createBatch');
