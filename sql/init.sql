@@ -1526,8 +1526,6 @@ INSERT INTO `sys_permission` (`id`, `parent_id`, `name`, `url`, `component`, `is
 INSERT INTO `sys_permission` (`id`, `parent_id`, `name`, `url`, `component`, `is_route`, `component_name`, `redirect`, `menu_type`, `perms`, `perms_type`, `sort_no`, `always_show`, `icon`, `is_leaf`, `keep_alive`, `hidden`, `hide_tab`, `description`, `create_by`, `create_time`, `update_by`, `update_time`, `del_flag`, `rule_flag`, `status`, `internal_or_external`) VALUES 
 ('1438108176273760258', '', '主页', '/dashboard', 'layouts/default/index', 1, NULL, '/dashboard/analysis', 0, NULL, '1', 1.00, 0, 'ant-design:home-outlined', 0, 0, 0, 0, NULL, 'admin', '2021-09-15 19:51:23', 'admin', '2025-09-13 18:49:01', 0, 0, '1', 0);
 INSERT INTO `sys_permission` (`id`, `parent_id`, `name`, `url`, `component`, `is_route`, `component_name`, `redirect`, `menu_type`, `perms`, `perms_type`, `sort_no`, `always_show`, `icon`, `is_leaf`, `keep_alive`, `hidden`, `hide_tab`, `description`, `create_by`, `create_time`, `update_by`, `update_time`, `del_flag`, `rule_flag`, `status`, `internal_or_external`) VALUES 
-('1438108176814825473', '1438108176273760258', '工作台', '/dashboard/workbench', 'dashboard/workbench/index', 1, NULL, NULL, 1, NULL, '1', 2.00, 0, 'ant-design:appstore-twotone', 1, 0, 0, 0, NULL, 'admin', '2021-09-15 19:51:23', 'jeecg', '2024-06-13 11:37:46', 0, 0, '1', 0);
-INSERT INTO `sys_permission` (`id`, `parent_id`, `name`, `url`, `component`, `is_route`, `component_name`, `redirect`, `menu_type`, `perms`, `perms_type`, `sort_no`, `always_show`, `icon`, `is_leaf`, `keep_alive`, `hidden`, `hide_tab`, `description`, `create_by`, `create_time`, `update_by`, `update_time`, `del_flag`, `rule_flag`, `status`, `internal_or_external`) VALUES 
 ('1438782530717495298', 'd7d6e2e4e2934f2c9385a623fd98c6f3', '分类字典', '/system/category', 'system/category/index', 1, NULL, NULL, 1, NULL, '0', 9.00, 0, 'ant-design:group-outlined', 0, 0, 0, NULL, NULL, 'admin', '2021-09-17 16:31:01', NULL, NULL, 0, 0, NULL, 0);
 INSERT INTO `sys_permission` (`id`, `parent_id`, `name`, `url`, `component`, `is_route`, `component_name`, `redirect`, `menu_type`, `perms`, `perms_type`, `sort_no`, `always_show`, `icon`, `is_leaf`, `keep_alive`, `hidden`, `hide_tab`, `description`, `create_by`, `create_time`, `update_by`, `update_time`, `del_flag`, `rule_flag`, `status`, `internal_or_external`) VALUES 
 ('1438782641187074050', 'd7d6e2e4e2934f2c9385a623fd98c6f3', '数据字典', '/system/dict', 'system/dict/index', 1, NULL, NULL, 1, NULL, '0', 4.00, 0, 'ant-design:hdd-twotone', 0, 0, 0, 0, NULL, 'admin', '2021-09-17 16:31:27', 'admin', '2023-03-04 15:01:55', 0, 0, NULL, 0);
@@ -2021,8 +2019,6 @@ INSERT INTO `sys_role_permission` (`id`, `role_id`, `permission_id`, `data_rule_
 INSERT INTO `sys_role_permission` (`id`, `role_id`, `permission_id`, `data_rule_ids`, `operate_date`, `operate_ip`) VALUES 
 ('1693199779549126663', 'f6817f48af4fb3af11b9e8bf182f618b', '1438108176273760258', NULL, '2023-08-20 17:54:20', '127.0.0.1');
 INSERT INTO `sys_role_permission` (`id`, `role_id`, `permission_id`, `data_rule_ids`, `operate_date`, `operate_ip`) VALUES 
-('1693199779549126664', 'f6817f48af4fb3af11b9e8bf182f618b', '1438108176814825473', NULL, '2023-08-20 17:54:20', '127.0.0.1');
-INSERT INTO `sys_role_permission` (`id`, `role_id`, `permission_id`, `data_rule_ids`, `operate_date`, `operate_ip`) VALUES 
 ('1693199779570098187', 'f6817f48af4fb3af11b9e8bf182f618b', '1a0811914300741f4e11838ff37a1d3a', NULL, '2023-08-20 17:54:20', '127.0.0.1');
 INSERT INTO `sys_role_permission` (`id`, `role_id`, `permission_id`, `data_rule_ids`, `operate_date`, `operate_ip`) VALUES 
 ('1693199779578486797', 'f6817f48af4fb3af11b9e8bf182f618b', '1443391584864358402', NULL, '2023-08-20 17:54:20', '127.0.0.1');
@@ -2359,16 +2355,13 @@ CREATE TABLE `sys_tenant_pack_perms` (
 -- ----------------------------
 BEGIN;
 INSERT INTO `sys_tenant_pack_perms` (`id`, `pack_id`, `permission_id`, `data_rule_ids`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES ('1955187901482614785', '1955187901394534401', '1438108176273760258', NULL, 'admin', '2025-08-12', NULL, NULL);
-INSERT INTO `sys_tenant_pack_perms` (`id`, `pack_id`, `permission_id`, `data_rule_ids`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES ('1955187901503586305', '1955187901394534401', '1438108176814825473', NULL, 'admin', '2025-08-12', NULL, NULL);
 INSERT INTO `sys_tenant_pack_perms` (`id`, `pack_id`, `permission_id`, `data_rule_ids`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES ('1955187901528752129', '1955187901394534401', '9502685863ab87f0ad1134142788a385', NULL, 'admin', '2025-08-12', NULL, NULL);
 INSERT INTO `sys_tenant_pack_perms` (`id`, `pack_id`, `permission_id`, `data_rule_ids`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES ('1955195509216067585', '1955187901394534401', '1439398677984878593', NULL, 'admin', '2025-08-12', NULL, NULL);
 INSERT INTO `sys_tenant_pack_perms` (`id`, `pack_id`, `permission_id`, `data_rule_ids`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES ('1955195623284359170', '1955187901394534401', '1443390062919208961', NULL, 'admin', '2025-08-12', NULL, NULL);
 INSERT INTO `sys_tenant_pack_perms` (`id`, `pack_id`, `permission_id`, `data_rule_ids`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES ('1955221560482840577', '1714517098074152962', '1438108176273760258', NULL, 'admin', '2025-08-12', NULL, NULL);
 INSERT INTO `sys_tenant_pack_perms` (`id`, `pack_id`, `permission_id`, `data_rule_ids`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES ('1955221560617058305', '1714517098074152962', '9502685863ab87f0ad1134142788a385', NULL, 'admin', '2025-08-12', NULL, NULL);
-INSERT INTO `sys_tenant_pack_perms` (`id`, `pack_id`, `permission_id`, `data_rule_ids`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES ('1955221560617058307', '1714517098074152962', '1438108176814825473', NULL, 'admin', '2025-08-12', NULL, NULL);
 INSERT INTO `sys_tenant_pack_perms` (`id`, `pack_id`, `permission_id`, `data_rule_ids`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES ('1955222289125720068', '1955222289125720066', '1438108176273760258', NULL, 'admin', '2025-08-12', NULL, NULL);
 INSERT INTO `sys_tenant_pack_perms` (`id`, `pack_id`, `permission_id`, `data_rule_ids`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES ('1955222289125720069', '1955222289125720066', '9502685863ab87f0ad1134142788a385', NULL, 'admin', '2025-08-12', NULL, NULL);
-INSERT INTO `sys_tenant_pack_perms` (`id`, `pack_id`, `permission_id`, `data_rule_ids`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES ('1955222289125720071', '1955222289125720066', '1438108176814825473', NULL, 'admin', '2025-08-12', NULL, NULL);
 COMMIT;
 
 -- ----------------------------
