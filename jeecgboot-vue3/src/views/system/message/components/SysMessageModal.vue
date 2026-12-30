@@ -510,8 +510,8 @@
         width: 28px;
         height: 28px;
         border-radius: 8px;
-        background: rgba(94, 234, 212, 0.18);
-        color: #5eead4;
+        background: rgba(255, 255, 255, 0.18);
+        color: #bae7ff;
         font-size: 15px;
       }
     }
@@ -547,7 +547,7 @@
             bottom: 0;
             height: 3px;
             border-radius: 3px 3px 0 0;
-            background: #5eead4;
+            background: #bae7ff;
           }
         }
       }
