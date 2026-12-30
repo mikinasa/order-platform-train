@@ -101,7 +101,7 @@
       {
         field: 'selecteddeparts',
         //update-begin---author:wangshuai ---date:20260811  for：[LHZP-1141]【系统管理】我的部门编辑用户所属部门和角色没显示出来------------
-        show: true,
+        ifShow: false,
         componentProps: { disabled: !!data?.departDisabled },
         //update-end---author:wangshuai ---date:20260811  for：[LHZP-1141]【系统管理】我的部门编辑用户所属部门和角色没显示出来------------
       },

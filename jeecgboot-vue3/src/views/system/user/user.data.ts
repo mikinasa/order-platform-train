@@ -65,6 +65,7 @@ export const columns: BasicColumn[] = [
     }
   },
   {
+    ifShow: false,
     title: '负责部门',
     width: 150,
     resizable: true,
@@ -77,6 +78,7 @@ export const columns: BasicColumn[] = [
     }
   },
   {
+    ifShow: false,
     title: '主岗位',
     width: 150,
     resizable: true,
@@ -89,6 +91,7 @@ export const columns: BasicColumn[] = [
     }
   },
   {
+    ifShow: false,
     title: '兼职岗位',
     width: 150,
     resizable: true,
@@ -277,6 +280,7 @@ export const formSchema: FormSchema[] = [
     },
   },
   {
+    ifShow: false,
     label: '所属部门',
     field: 'selecteddeparts',
     component: 'JSelectDept',
@@ -324,6 +328,7 @@ export const formSchema: FormSchema[] = [
     },
   },
   {
+    ifShow: false,
     label: '主岗位',
     field: 'mainDepPostId',
     component: 'JSelectDepartPost',
@@ -340,6 +345,7 @@ export const formSchema: FormSchema[] = [
     },
   },
   {
+    ifShow: false,
     label: '兼职岗位',
     field: 'otherDepPostId',
     component: 'JSelectDepartPost',
@@ -382,6 +388,7 @@ export const formSchema: FormSchema[] = [
     },
   },
   {
+    ifShow: false,
     label: '负责部门',
     field: 'departIds',
     component: 'Select',
