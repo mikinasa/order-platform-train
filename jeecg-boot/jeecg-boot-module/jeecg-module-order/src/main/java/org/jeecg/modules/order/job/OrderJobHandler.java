@@ -15,6 +15,7 @@ import org.jeecg.modules.order.mapper.OrdReconcileRecordMapper;
 import org.jeecg.modules.order.mapper.OrdStockLogMapper;
 import org.jeecg.modules.order.mq.OrderEventPublisher;
 import org.jeecg.modules.order.service.IOrdOrderService;
+import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
@@ -125,6 +126,7 @@ public class OrderJobHandler {
             qw.apply("stock < warning_stock");
         }
         List<OrdProduct> lowStock = productMapper.selectList(qw);
+        String adminUserId = resolveUserId("admin");
         int alerted = 0;
         for (OrdProduct product : lowStock) {
             String key = ALERT_PREFIX + product.getId();
@@ -134,15 +136,25 @@ public class OrderJobHandler {
             String title = "低库存预警：" + product.getName();
             String content = "SKU=" + product.getSkuCode() + ", 当前库存=" + product.getStock();
             jdbcTemplate.update("INSERT INTO sys_announcement(id, titile, msg_content, sender, msg_category, "
-                            + "msg_type, send_status, send_time, user_ids, create_by, create_time, del_flag) "
-                            + "VALUES(?,?,?,'system','2','1','1',NOW(),'admin','system',NOW(),'0')",
-                    annId, title, content);
+                            + "msg_type, send_status, send_time, user_ids, create_by, create_time, del_flag, notice_type) "
+                            + "VALUES(?,?,?,'system','2','1','1',NOW(),?,'system',NOW(),'0','system')",
+                    annId, title, content, adminUserId);
             jdbcTemplate.update("INSERT INTO sys_announcement_send(id, annt_id, user_id, read_flag, create_time) "
                             + "VALUES(?,?,?,0,NOW())",
-                    UUID.randomUUID().toString().replace("-", ""), annId, "admin");
+                    UUID.randomUUID().toString().replace("-", ""), annId, adminUserId);
             alerted++;
         }
         XxlJobHelper.log("low stock scanned={}, alerted={}", lowStock.size(), alerted);
         log.info("[XXL-JOB] stockAlertJob scanned={}, alerted={}", lowStock.size(), alerted);
+    }
+
+    private String resolveUserId(String username) {
+        try {
+            String id = jdbcTemplate.queryForObject(
+                    "SELECT id FROM sys_user WHERE username = ? LIMIT 1", String.class, username);
+            return id != null ? id : username;
+        } catch (EmptyResultDataAccessException e) {
+            return username;
+        }
     }
 }

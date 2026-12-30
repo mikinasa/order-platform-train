@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.jeecg.common.util.UUIDGenerator;
 import org.jeecg.modules.order.entity.OrdMessageLog;
 import org.jeecg.modules.order.mapper.OrdMessageLogMapper;
+import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,15 +44,26 @@ public class OrderEventConsumeService {
 
     private void sendStationMessage(OrderCreatedEvent event) {
         String annId = UUID.randomUUID().toString().replace("-", "");
+        String userId = resolveUserId(event.userId());
         String title = "\u8ba2\u5355\u521b\u5efa\u901a\u77e5\uff1a" + event.orderNo();
         String content = "\u8ba2\u5355\u53f7=" + event.orderNo() + ", \u5546\u54c1=" + event.productId()
                 + ", \u6570\u91cf=" + event.quantity();
         jdbcTemplate.update("INSERT INTO sys_announcement(id, titile, msg_content, sender, msg_category, "
-                        + "msg_type, send_status, send_time, user_ids, create_by, create_time, del_flag) "
-                        + "VALUES(?,?,?,'system','2','1','1',NOW(),?,'system',NOW(),'0')",
-                annId, title, content, event.userId());
+                        + "msg_type, send_status, send_time, user_ids, create_by, create_time, del_flag, notice_type) "
+                        + "VALUES(?,?,?,'system','2','1','1',NOW(),?,'system',NOW(),'0','system')",
+                annId, title, content, userId);
         jdbcTemplate.update("INSERT INTO sys_announcement_send(id, annt_id, user_id, read_flag, create_time) "
                         + "VALUES(?,?,?,0,NOW())",
-                UUID.randomUUID().toString().replace("-", ""), annId, event.userId());
+                UUID.randomUUID().toString().replace("-", ""), annId, userId);
+    }
+
+    private String resolveUserId(String username) {
+        try {
+            String id = jdbcTemplate.queryForObject(
+                    "SELECT id FROM sys_user WHERE username = ? LIMIT 1", String.class, username);
+            return id != null ? id : username;
+        } catch (EmptyResultDataAccessException e) {
+            return username;
+        }
     }
 }
