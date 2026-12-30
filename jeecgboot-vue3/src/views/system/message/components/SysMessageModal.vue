@@ -5,51 +5,32 @@
     :closable="false"
     @register="registerModal"
     wrapClassName="sys-msg-modal"
-    :width="800"
+    :width="720"
     :footer="null"
     destroyOnClose
   >
     <template #title>
       <div class="sys-msg-modal-title">
-        <div class="title"></div>
-        <div class="ant-tabs-nav-wrap">
-          <div class="ant-tabs-nav-scroll">
-            <div class="ant-tabs-nav ant-tabs-nav-animated">
-              <div>
-                <div
-                  @click="(e) => handleChangeTab(e, 'all')"
-                  role="tab"
-                  aria-disabled="false"
-                  aria-selected="false"
-                  class="ant-tabs-tab"
-                  :class="{ 'ant-tabs-tab-active': activeKey == 'all' }"
-                >
-                  全部消息
-                </div>
-                <div
-                  @click="(e) => handleChangeTab(e, 'star')"
-                  role="tab"
-                  aria-disabled="false"
-                  aria-selected="true"
-                  class="ant-tabs-tab"
-                  :class="{ 'ant-tabs-tab-active': activeKey == 'star' }"
-                >
-                  标星消息
-                </div>
-              </div>
-              <div
-                class="ant-tabs-ink-bar ant-tabs-ink-bar-animated"
-                :style="{
-                  transform: activeKey == 'all' ? 'translate3d(130px, 0px, 0px)' : 'translate3d(215px, 0px, 0px)',
-                  display: 'block',
-                  width: '88px',
-                  height: '1px'
-                }"
-              ></div>
-            </div>
-          </div>
+        <div class="sys-msg-brand">
+          <bell-filled class="sys-msg-brand-icon" />
+          <span class="sys-msg-brand-text">消息通知</span>
         </div>
-
+        <div class="sys-msg-tabs">
+          <div
+            @click="handleChangeTab($event, 'all')"
+            role="tab"
+            :aria-selected="activeKey == 'all'"
+            class="sys-msg-tab"
+            :class="{ active: activeKey == 'all' }"
+          >全部消息</div>
+          <div
+            @click="handleChangeTab($event, 'star')"
+            role="tab"
+            :aria-selected="activeKey == 'star'"
+            class="sys-msg-tab"
+            :class="{ active: activeKey == 'star' }"
+          >标星消息</div>
+        </div>
         <!-- 头部图标 -->
         <div class="icon-right">
           <div class="icons">
@@ -459,117 +440,180 @@
 
 
   .sys-msg-modal {
+    .ant-modal-content {
+      border-radius: 12px !important;
+      box-shadow: 0 20px 64px rgba(7, 27, 47, 0.24) !important;
+    }
     .ant-modal-header {
-      padding-bottom: 0;
-      padding-top: 6px;
-      padding-right: 12px;
+      padding: 0 20px !important;
+      height: 56px;
+      display: flex;
+      align-items: center;
     }
     .ant-modal-body {
-      height: 550px;
+      height: 440px !important;
       overflow-y: auto;
-      //update-begin-author:liusq---date:2026-04-23--for: JHHB-1390 【PC端】消息列表展示问题，下面有一块空白，刷新换账号也存在，Edge、Chrome都是这样
-      // 让 .ant-modal-body 作为唯一滚动容器，禁用内部 ModalWrapper ScrollContainer 的 overflow 限制
-      // 否则 ScrollContainer 会自动收缩到内容高度（如3条消息≈200px），导致只有上方小区域可滚动
+      padding: 0 !important;
+      background: #f6f9fb;
+      // 让 .ant-modal-body 作为唯一滚动容器
       .scrollbar__wrap {
         overflow-y: visible !important;
         max-height: none !important;
         min-height: 0 !important;
       }
-      //update-end-author:liusq---date:2026-04-23--for: JHHB-1390 【PC端】消息列表展示问题，下面有一块空白，刷新换账号也存在，Edge、Chrome都是这样
     }
     .ant-modal {
-      position: absolute;
-      right: 10px;
-      top: calc(100% - 600px);
-/*      animation-name: move22;
-      animation-duration:0.8s;
-      animation-timing-function:ease;*/
+      position: absolute !important;
+      top: 56px !important;
+      right: 16px !important;
+      bottom: auto !important;
+      left: auto !important;
+      margin: 0 !important;
+      max-width: calc(100% - 32px);
+    }
+  }
+  // 覆盖 JeecgBoot fullscreen-modal 的强制撑满规则，让铃铛消息以右上角悬浮面板呈现
+  .ant-modal-root .fullscreen-modal.sys-msg-modal {
+    .ant-modal {
+      inset: 56px 16px auto auto !important;
+      width: 720px !important;
+      height: auto !important;
+      max-width: calc(100% - 32px) !important;
+      max-height: calc(100% - 72px) !important;
+    }
+    .ant-modal-content,
+    .ant-modal > div:has(> .ant-modal-content) {
+      height: auto !important;
     }
   }
   .sys-msg-modal-title {
-    .title {
-      display: inline-block;
-      width: 120px;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 56px;
+    color: #ffffff;
+
+    .sys-msg-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-right: 28px;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+
+      .sys-msg-brand-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: rgba(94, 234, 212, 0.18);
+        color: #5eead4;
+        font-size: 15px;
+      }
     }
+
+    .sys-msg-tabs {
+      display: flex;
+      align-items: stretch;
+      height: 56px;
+      gap: 24px;
+      margin-right: 20px;
+
+      .sys-msg-tab {
+        position: relative;
+        display: flex;
+        align-items: center;
+        cursor: pointer;
+        font-size: 14px;
+        color: rgba(255, 255, 255, 0.72);
+        transition: color 0.2s;
+        white-space: nowrap;
+
+        &:hover {
+          color: #ffffff;
+        }
+        &.active {
+          color: #ffffff;
+          font-weight: 600;
+          &::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 3px;
+            border-radius: 3px 3px 0 0;
+            background: #5eead4;
+          }
+        }
+      }
+    }
+
     .icon-right {
-      display: inline-block;
-      width: 220px;
-      vertical-align: top;
+      margin-left: auto;
+      display: flex;
+      align-items: center;
 
       .icons {
         display: flex;
-        height: 100%;
-        flex-direction: row;
-        justify-content: flex-end;
+        align-items: center;
+        gap: 6px;
 
         > span.anticon {
-          padding: 10px;
-          display: inline-block;
+          color: rgba(255, 255, 255, 0.88) !important;
+          padding: 6px;
+          border-radius: 6px;
           cursor: pointer;
-        }
-
-        > span.filtera{
-          //background-color: #d3eafd;
-          background-color: #eff1f2;
-          border-radius: 4px;
-          cursor: pointer;
-          height: 27px;
-          padding-top: 7px;
-          margin-top: 3px;
-          line-height: 25px;
-          //color: #2196f3;
-          display: flex;
-
-          >span.anticon{
-            height: auto;
-            line-height: 9px;
-            display: inline-block;
+          transition: background-color 0.2s, color 0.2s;
+          &:hover {
+            background: rgba(255, 255, 255, 0.16);
+            color: #ffffff !important;
           }
         }
 
-
+        > span.filtera {
+          color: rgba(255, 255, 255, 0.92) !important;
+          background: rgba(255, 255, 255, 0.14) !important;
+          height: 28px;
+          padding: 0 8px;
+          border-radius: 6px;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          font-size: 12px;
+          svg {
+            fill: currentColor;
+          }
+          &:hover {
+            background: rgba(255, 255, 255, 0.24) !important;
+          }
+        }
       }
-    }
-    .ant-tabs-nav-wrap {
-      display: inline-block;
-      width: calc(100% - 340px);
-      .ant-tabs-tab {
-        position: relative;
-        display: inline-flex;
-        align-items: center;
-        padding: 12px 0;
-        font-size: 14px;
-        background: transparent;
-        border: 0;
-        outline: none;
-        cursor: pointer;
-      }
-      .ant-tabs-tab {
-        position: relative;
-        display: inline-flex;
-        align-items: center;
-        padding: 12px 0;
-        font-size: 14px;
-        background: transparent;
-        border: 0;
-        outline: none;
-        cursor: pointer;
-      }
-      .ant-tabs-tab+.ant-tabs-tab {
-         margin: 0 0 0 32px;
-      }
-      .ant-tabs-ink-bar {
-        background: @primary-color;
-      }
-    }
-    .ant-tabs-nav-scroll {
-      text-align: center;
-      font-size: 14px;
-      font-weight: normal;
     }
   }
 
   .sys-message-card {
+    .ant-tabs-content-holder {
+      padding: 10px 0;
+    }
+    .ant-list-item {
+      margin: 0 12px 8px;
+      padding: 12px 14px !important;
+      background: #ffffff;
+      border: 1px solid #e6eef2;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(7, 27, 47, 0.04);
+      transition: box-shadow 0.2s, border-color 0.2s, transform 0.2s;
+      &:hover {
+        border-color: rgba(24, 144, 255, 0.35);
+        box-shadow: 0 6px 18px rgba(7, 27, 47, 0.09);
+        transform: translateY(-1px);
+      }
+    }
   }
 
   .search-label {
@@ -617,7 +661,8 @@
           padding: 6px 12px;
           cursor: pointer;
           &.active {
-            background-color: #d3eafd !important;
+            background-color: #e6f4ff !important;
+            color: #1890ff;
           }
         }
       }
@@ -625,8 +670,9 @@
   }
 
   .selected-user{
-    background: #f5f5f5;
+    background: #eaf4ff;
     padding: 2px 14px;
+    color: #1890ff;
     border-radius: 30px;
     .clear-user-icon{
       margin-left: 5px;

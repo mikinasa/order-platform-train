@@ -55,44 +55,44 @@
           <template #avatar>
             <template v-if="item.busType=='email'">
               <a-badge dot v-if="noRead(item)" class="msg-no-read">
-                <a-avatar style="background: #79919d"><mail-outlined style="font-size: 16px" title="未读消息"/></a-avatar>
+                <a-avatar class="msg-avatar"><mail-outlined style="font-size: 16px" title="未读消息"/></a-avatar>
               </a-badge>
-              <a-avatar v-else style="background: #79919d"><mail-outlined style="font-size: 16px"/></a-avatar>
+              <a-avatar v-else class="msg-avatar"><mail-outlined style="font-size: 16px"/></a-avatar>
             </template>
 
             <template v-else-if="item.busType=='bpm_task'">
               <a-badge dot v-if="noRead(item)" class="msg-no-read">
-                <a-avatar style="background: #79919d"><interaction-outlined style="font-size: 16px" title="未读消息"/></a-avatar>
+                <a-avatar class="msg-avatar"><interaction-outlined style="font-size: 16px" title="未读消息"/></a-avatar>
               </a-badge>
-              <a-avatar v-else style="background: #79919d"><interaction-outlined style="font-size: 16px"/></a-avatar>
+              <a-avatar v-else class="msg-avatar"><interaction-outlined style="font-size: 16px"/></a-avatar>
             </template>
 
             <template v-else-if="item.busType=='bpm'">
               <a-badge dot v-if="noRead(item)" class="msg-no-read">
-                <a-avatar style="background: #79919d"><alert-outlined style="font-size: 16px" title="未读消息"/></a-avatar>
+                <a-avatar class="msg-avatar"><alert-outlined style="font-size: 16px" title="未读消息"/></a-avatar>
               </a-badge>
-              <a-avatar v-else style="background: #79919d"><alert-outlined style="font-size: 16px"/></a-avatar>
+              <a-avatar v-else class="msg-avatar"><alert-outlined style="font-size: 16px"/></a-avatar>
             </template>
 
             <template v-else-if="['eoa_co_remind', 'eoa_co_notify'].includes(item.busType)">
               <a-badge dot v-if="noRead(item)" class="msg-no-read">
-                <a-avatar style="background: #79919d"><GatewayOutlined style="font-size: 16px" title="未读消息"/></a-avatar>
+                <a-avatar class="msg-avatar"><GatewayOutlined style="font-size: 16px" title="未读消息"/></a-avatar>
               </a-badge>
-              <a-avatar v-else style="background: #79919d"><GatewayOutlined style="font-size: 16px"/></a-avatar>
+              <a-avatar v-else class="msg-avatar"><GatewayOutlined style="font-size: 16px"/></a-avatar>
             </template>
 
             <template v-else-if="['eoa_sup_remind', 'eoa_sup_notify'].includes(item.busType)">
               <a-badge dot v-if="noRead(item)" class="msg-no-read">
-                <a-avatar style="background: #79919d"><AlertOutlined style="font-size: 16px" title="未读消息"/></a-avatar>
+                <a-avatar class="msg-avatar"><AlertOutlined style="font-size: 16px" title="未读消息"/></a-avatar>
               </a-badge>
-              <a-avatar v-else style="background: #79919d"><AlertOutlined style="font-size: 16px"/></a-avatar>
+              <a-avatar v-else class="msg-avatar"><AlertOutlined style="font-size: 16px"/></a-avatar>
             </template>
 
             <template v-else>
               <a-badge dot v-if="noRead(item)" class="msg-no-read">
-                <a-avatar style="background: #79919d"><bell-filled style="font-size: 16px" title="未读消息"/></a-avatar>
+                <a-avatar class="msg-avatar"><bell-filled style="font-size: 16px" title="未读消息"/></a-avatar>
               </a-badge>
-              <a-avatar v-else style="background: #79919d"><bell-filled style="font-size: 16px" /></a-avatar>
+              <a-avatar v-else class="msg-avatar"><bell-filled style="font-size: 16px" /></a-avatar>
             </template>
           </template>
         </a-list-item-meta>
@@ -287,6 +287,36 @@
 </script>
 
 <style scoped lang="less">
+   .msg-avatar {
+     background: linear-gradient(135deg, #1890ff, #0f766e) !important;
+     color: #ffffff !important;
+     box-shadow: 0 3px 10px rgba(15, 118, 110, 0.22);
+   }
+   :deep(.ant-list-item-meta-title) {
+     color: #1f2d3d;
+     font-size: 14px;
+     font-weight: 600;
+     line-height: 22px;
+     margin-bottom: 4px;
+   }
+   :deep(.ant-list-item-meta-description) {
+     color: #8a97a3;
+     font-size: 12px;
+   }
+   :deep(.ant-list-item-action) {
+     color: #8a97a3;
+     font-size: 12px;
+     li:first-child {
+       padding-right: 10px;
+     }
+   }
+   :deep(.ant-list-item a) {
+     color: #1890ff;
+     font-weight: 500;
+     &:hover {
+       color: #096dd9;
+     }
+   }
    .msg-no-read{
      :deep(.ant-badge-dot){
       top: 5px;
