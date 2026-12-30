@@ -3088,7 +3088,7 @@ USE `orderplatform`;
 INSERT IGNORE INTO `sys_permission`
 (`id`, `parent_id`, `name`, `url`, `component`, `is_route`, `menu_type`, `perms`, `perms_type`, `sort_no`, `icon`, `is_leaf`, `hidden`, `description`, `create_by`, `create_time`, `del_flag`, `rule_flag`, `status`)
 VALUES
-('order_root', NULL, '实训业务', '/order', NULL, 1, 0, NULL, '0', 100.00, 'ant-design:appstore-outlined', 0, 0, '订单履约与抢购实训', 'admin', NOW(), 0, 0, '1'),
+('order_root', NULL, '实训业务', '/order', 'layouts/RouteView', 1, 0, NULL, '0', 100.00, 'ant-design:appstore-outlined', 0, 0, '订单履约与抢购实训', 'admin', NOW(), 0, 0, '1'),
 ('order_product_menu', 'order_root', '商品管理', '/order/OrdProductList', 'order/OrdProductList', 1, 1, 'order:product:list', '0', 1.00, 'ant-design:shopping-outlined', 1, 0, '商品列表与维护', 'admin', NOW(), 0, 0, '1'),
 ('order_order_menu', 'order_root', '订单管理', '/order/OrdOrderList', 'order/OrdOrderList', 1, 1, 'order:order:list', '0', 2.00, 'ant-design:file-text-outlined', 1, 0, '订单列表与下单', 'admin', NOW(), 0, 0, '1'),
 ('order_product_add', 'order_product_menu', '商品新增', NULL, NULL, 0, 2, 'order:product:add', '0', NULL, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),
