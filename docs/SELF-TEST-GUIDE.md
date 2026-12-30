@@ -39,21 +39,22 @@
 
 ```text
 阶段 0  admin    登录与界面基线、确认菜单/页签/图标正常
-阶段 1  zhangsan 维护商品 + MinIO 上传图片 + 刷新缓存统计
+阶段 1  zhangsan 商品管理员：维护商品 + MinIO 上传图片 + 刷新缓存统计
         ceshi    切账号验证 RBAC：商品按钮消失、订单菜单出现
-阶段 2  admin    收货地址 / 领券 / 购物车
-阶段 3  admin    普通下单 → 支付 → 发货 → 完成 → 库存流水/消息/轨迹/CSV
-阶段 4  admin    抢购下单（Redis+Lua）→ 取消回滚
-阶段 5  admin    购物车批量结算 → 地址快照 + 优惠券核销 → 取消回退
-阶段 6  admin    售后退款 + Flowable 三档分级审批（admin 可代审全部节点）
-        ceshi    可选：切账号申请一笔退款，再切回 admin 审批
+阶段 2  ceshi    订单客服：新增收货地址 / 领取优惠券 / 加入购物车
+阶段 3  ceshi    普通下单 → 支付 → 发货 → 完成 → 库存流水/轨迹/CSV/站内信
+阶段 4  ceshi    抢购下单（Redis+Lua）→ 取消回滚
+阶段 5  ceshi    购物车批量结算 → 地址快照 + 优惠券核销 → 取消回退
+阶段 6  ceshi    申请三档金额退款
+        admin    切账号代审 Flowable 三级节点（通过 / 驳回）
 阶段 7  admin    消息运维：查 CONSUMED、死信/待发重投
 阶段 8  admin    xxl-job 控制台手动「立即执行」4 个任务
-阶段 9  admin    业务审计脱敏、限流 429
+阶段 9  ceshi    触发限流 429，并在「业务审计」查看脱敏记录
 阶段 10 admin    一键回归脚本（可选）
 ```
 
-> 关于 Flowable 处理人：流程变量中 `service_review=admin`、`manager_review=zhangsan`、`finance_review=admin`。但 `zhangsan` 没有被授予 `order:refund:task:*` 权限，前端看不到审批按钮；后端 `RefundWorkflowService.complete()` 允许 `admin` **代审任意节点**，所以在 Web 端完整走通三级审批请统一用 `admin`。
+> 角色分工原则：**交易主链路（地址、购物车、领券、下单、履约、退款申请）由订单客服 `ceshi` 完成**；`zhangsan` 只负责商品主数据；`admin` 负责平台运维（消息运维、死信重投、xxl-job、Flowable 代审）。
+> 关于 Flowable 审批为何切 `admin`：流程变量中 `service_review=admin`、`manager_review=zhangsan`、`finance_review=admin`，而 `zhangsan` 未被授予 `order:refund:task:*` 权限，前端看不到审批按钮；后端 `RefundWorkflowService.complete()` 只允许 `admin` 或任务 `assignee` 审批，所以 Web 端由 `admin` **代审全部节点**，`ceshi` 只负责申请退款。这也正好演示了「申请人与审批人分离」。
 
 ---
 
@@ -90,21 +91,21 @@
 
 ---
 
-### 阶段 2：收货地址、优惠券、购物车（账号：`admin`）
+### 阶段 2：收货地址、优惠券、购物车（账号：`ceshi`）
 
-切换回 `admin / admin123`，确认左侧 10 个业务菜单齐全。
+沿用阶段 1.2 的 `ceshi / admin123` 登录，**不需要切回 admin**。地址、优惠券、购物车都按 `user_id` 隔离，所以 `ceshi` 看不到 `admin` 的 `addr-default-admin` 与预领券，需要自己建、自己领。
 
-1. **收货地址**：进入「收货地址」，默认已有 `张三 / 13800138000 / 山东省济南市历下区实训路 1 号`。可点「新增地址」添加一条并设为默认，后续下单会取默认地址（也可在下单弹窗里指定）。
-2. **优惠券**：进入「优惠券」，看到两张模板：`C100-20`（满100减20，固定额）、`C90-09`（满90享9折封顶50）。`admin` 默认已领取 `cu-admin-100-20` 与 `cu-admin-90-pct`；顶部提示「我的优惠券：2 张（可用 2 张）」。可点「领取」体验领券与限流。
+1. **收货地址**：进入「收货地址」，初始为空；点「新增地址」填 `赵六 / 13900139000 / 浙江省杭州市西湖区文三路 88 号`，勾选默认地址并保存。（系统种子地址 `张三 / 13800138000` 属于 `admin`，仅 admin 可见。）
+2. **优惠券**：进入「优惠券」，看到两张模板 `C100-20`（满100减20，固定额）、`C90-09`（满90享9折封顶50）；顶部提示「我的优惠券：0 张（可用 0 张）」。分别点两张券的「领取」，变为「我的优惠券：2 张（可用 2 张）」。
 3. **购物车**：进入「购物车」→「加入购物车」，选商品 `100001` 数量 2，再选 `100002` 数量 1；同商品重复加购数量会自动累加。列表确认 2 条记录且均为「已勾选」。
 
 ---
 
-### 阶段 3：普通下单 → 履约 → 消息 → 流水（账号：`admin`）
+### 阶段 3：普通下单 → 履约 → 消息 → 流水（账号：`ceshi`）
 
 1. **创建订单**：进入「订单管理」→「创建订单」，选 `SKU-10001 无线蓝牙耳机`，数量 `1`，提交。记下订单号 `ORD...`。
-   - 预期：`ord_order` 状态 `CREATED`，`ord_order_item` 1 条，`ord_product.stock` 减 1，`ord_stock_log` 新增 `ORDER_DEDUCT` 负数流水。
-2. **消息链路**：进入「消息运维」，找到刚才 `orderNo` 对应的 `ord_message_log`，状态应从 `PENDING` → `SENT` → `CONSUMED`（本地消息表 + RabbitMQ Confirm + 消费端幂等）；RabbitMQ 控制台 `http://localhost:15672` 的 `order.created.queue` 有入队/出队记录，站内信可在「消息中心」看到。
+   - 预期：`ord_order` 状态 `CREATED`、`user_id=ceshi`，`ord_order_item` 1 条，`ord_product.stock` 减 1，`ord_stock_log` 新增 `ORDER_DEDUCT` 负数流水。
+2. **消息链路**：由于站内信按 `event.userId()` 投递，在 `ceshi` 的「消息中心」能看到发给自己的「订单创建通知」；RabbitMQ 控制台 `http://localhost:15672` 的 `order.created.queue` 有入队/出队记录。若要查看 `ord_message_log` 的 `PENDING → SENT → CONSUMED` 状态机，留到阶段 7 切换 `admin` 后在「消息运维」统一查看。
 3. **状态机流转**：回到「订单管理」，对该订单依次执行行操作：
    - `CREATED` →「模拟支付」→ `PAID`
    - `PAID` →「发货」→ `SHIPPED`
@@ -116,7 +117,7 @@
 
 ---
 
-### 阶段 4：抢购下单与取消回滚（账号：`admin`）
+### 阶段 4：抢购下单与取消回滚（账号：`ceshi`）
 
 1. 订单页点「抢购下单」，选 `SKU-10003 保温杯 500ml` 数量 `2`，提交。
    - 此时先经 Redis + Lua 原子预扣 `ord:product:stock:100003`，再在 MySQL 事务中条件扣减落库；可用 `redis-cli GET ord:product:stock:100003` 与数据库 `ord_product.stock` 对照，两者一致。
@@ -127,27 +128,27 @@
 
 ---
 
-### 阶段 5：购物车批量结算 + 地址快照 + 优惠券核销/回退（账号：`admin`）
+### 阶段 5：购物车批量结算 + 地址快照 + 优惠券核销/回退（账号：`ceshi`）
 
 1. 确认阶段 2 的购物车里已有 `100001 × 2` 和 `100002 × 1`（若无则重新加入）。
 2. 订单页点「购物车批量结算」，弹窗中：
-   - 收货地址选 `张三 13800138000 山东省济南市历下区实训路1号（默认）`；
-   - 优惠券选 `满100减20（C100-20，满100）`（下拉项是本人持有的用户券）；
+   - 收货地址选阶段 2 新增的 `赵六 13900139000 浙江省杭州市西湖区文三路 88 号（默认）`；
+   - 优惠券选本人领取的 `满100减20（C100-20，满100）`（下拉项仅显示 `ceshi` 自己持有的用户券）；
    - 金额预览应为：商品金额 `¥697.00`（199×2 + 299×1）、预计优惠 `-¥20.00`、应付 `¥677.00`。
 3. 提交生成多明细订单，核对：
-   - 「订单管理」该订单 `goods_amount=697 / discount_amount=20 / total_amount=677`，收货人/手机号/地址为快照值；
+   - 「订单管理」该订单 `goods_amount=697 / discount_amount=20 / total_amount=677`，收货人/手机号/地址为下单瞬间的快照值（之后修改或删除地址，历史订单不变）；
    - 「订单详情」有 2 条明细；
    - 「库存流水」按该订单号筛出 2 条 `ORDER_DEDUCT`；
-   - 「优惠券」顶部可用券少 1 张，`C100-20` 对用户变为 `USED`；
+   - 「优惠券」顶部可用券少 1 张，`C100-20` 对 `ceshi` 变为 `USED`；
    - 购物车中已结算商品被清空。
 4. 对该订单点「取消订单」：库存逐 SKU 回滚、优惠券恢复为 `UNUSED`（顶部可用券回到 2 张）。
 5. 幂等验证（可选）：相同 `requestId` 重复提交批量下单，第二次返回 `409 重复请求`，不会产生第二笔订单。
 
 ---
 
-### 阶段 6：售后退款 + Flowable 分级审批（账号：`admin`，可选切 `ceshi` 申请）
+### 阶段 6：售后退款 + Flowable 分级审批（账号：`ceshi` 申请 → 切换 `admin` 审批）
 
-先创建 3 笔已支付订单用于覆盖三档金额（在「订单管理」用「创建订单」+「模拟支付」）：
+**6.1 用 `ceshi / admin123` 申请退款**：先创建 3 笔已支付订单（「创建订单」+「模拟支付」）覆盖三档金额，再逐笔到「售后退款」点「申请退款」：
 
 | 用例 | 下单内容 | 金额 | 审批路径 | 最终预期 |
 | --- | --- | --- | --- | --- |
@@ -155,23 +156,22 @@
 | 二级 | `100002 × 2` | ¥598 | 客服初审 → 主管审批 `manager_review` → 通过 | 2 步 `APPROVED`，订单 `REFUNDED`，库存 +2 |
 | 三级 | `100002 × 5` | ¥1495 | 客服初审 → 主管审批 → 财务审批 `finance_review` → **驳回** | 3 步 `REJECTED`，订单从 `REFUNDING` 恢复为 `PAID`，库存不回滚 |
 
-操作步骤（以一级为例）：
+预期：生成 `ord_refund(APPLYING)`，订单状态进入 `REFUNDING`，自动启动 Flowable `refundApproval` 流程并把 `process_instance_id` 写回退款单。
 
-1. 订单页对已支付订单点「详情」确认 `PAID`；切到「售后退款」点「申请退款」，填订单号、原因，提交。
-   - 预期：生成 `ord_refund(APPLYING)`，订单状态进入 `REFUNDING`，自动启动 Flowable `refundApproval` 流程并把 `process_instance_id` 写回退款单。
-2. 点「待办审批」，看到 `service_review` 任务（显示 `refundNo / orderNo / amount / assignee`），点「通过」。
+**6.2 切换账号：`admin / admin123` 执行审批**（原因见 1.3 说明）：
+
+1. 进入「售后退款」点「待办审批」，看到 `service_review` 任务（显示 `refundNo / orderNo / amount / assignee`），点「通过」。
    - 一级用例直接返回 `APPROVED`；二级/三级用例返回 `NEXT:manager_review`，关闭弹窗后**再次点「待办审批」**处理下一节点，依此类推；三级最后一节点点「驳回」。
-3. 点「流程轨迹」：一级 1 个节点、二级 2 个节点、三级 3 个节点；可在 Flowable `ACT_RU_TASK`（运行中）/ `ACT_HI_TASKINST`（历史）核对。
-4. 回到「订单管理」确认订单状态与库存回滚结果符合上表；「库存流水」出现 `ORDER_REFUND` 流水。
-5. **管理员直审（另一种路径）**：退款单行操作「审核通过 / 驳回」会终止未结束的 Flowable 实例再直接改订单状态，适合快速演示，不会留下悬挂待办。
-6. **可选账号切换**：先切 `ceshi / admin123`，由客服申请一笔退款，再切回 `admin / admin123` 在「待办审批」通过，演示「申请人与审批人分离」。
+2. 点「流程轨迹」：一级 1 个节点、二级 2 个节点、三级 3 个节点；可在 Flowable `ACT_RU_TASK`（运行中）/ `ACT_HI_TASKINST`（历史）核对。
+3. 回到「订单管理」确认订单状态与库存回滚结果符合上表；「库存流水」出现 `ORDER_REFUND` 流水。
+4. **管理员直审（另一种路径）**：退款单行操作「审核通过 / 驳回」会终止未结束的 Flowable 实例再直接改订单状态，适合快速演示，不会留下悬挂待办。
 
 ---
 
 ### 阶段 7：消息运维与死信重投（账号：`admin`）
 
 1. 进入「消息运维」，查看 `ord_message_log`：`PENDING`（待发/待确认）、`SENT`（已 Confirm）、`CONSUMED`（已消费且有站内信）。
-2. 对某条 `PENDING` 记录点「单条重投」，观察状态推进到 `CONSUMED`。
+2. 对某条 `PENDING` 记录点「单条重投」，观察状态推进到 `CONSUMED`。（演示数据里特意保留一条 `PENDING`，并暂停了 `retryPendingMessageJob` 的定时调度，避免它被自动消费；阶段 8 可手动触发恢复。）
 3. 订单页点「死信/待发重投」：调用 `/order/order/dlq/retry`，把 `order.dlx.queue` 中的死信消息重新投回主队列并补发 `PENDING` 记录。
 4. 可配合故障注入脚本造数（见阶段 10），让重投效果更直观。
 
@@ -186,16 +186,16 @@
 | **超时未支付订单自动关单** | `closeTimeoutOrderJob` | 制造一笔 30 分钟前的 `CREATED` 订单（或用故障脚本 `-Mode timeout`），执行后订单变 `TIMEOUT`，库存回滚并写 `ORDER_TIMEOUT` 流水 |
 | **订单日终对账** | `dailyReconcileJob` | 「对账记录」新增当天 `biz_date` 记录，比对 `ord_order_item` 金额与 `ord_stock_log` 扣减金额，正常显示「一致」`diff_amount=0` |
 | **本地消息表待发重投** | `retryPendingMessageJob` | 「消息运维」中 `PENDING` 记录被补偿重发 |
-| **低库存巡检告警** | `stockAlertJob` | `SKU-10005 入门级有线鼠标` 库存 5、预警阈值 10（已低于阈值），巡检后「消息中心」出现「低库存预警」站内信（Redis `SETNX ord:stock:alert:*` 1 小时去重） |
+| **低库存巡检告警** | `stockAlertJob` | `SKU-10005 入门级有线鼠标` 库存 5、预警阈值 10（已低于阈值），巡检后 `admin` 的「消息中心」出现「低库存预警」站内信（Redis `SETNX ord:stock:alert:*` 1 小时去重） |
 
 「调度日志」可查看每次手动触发的执行结果与日志。
 
 ---
 
-### 阶段 9：限流与业务审计（账号：`admin`）
+### 阶段 9：限流与业务审计（账号：`ceshi`）
 
-1. 连续快速调用领券接口（或在「优惠券」页连续点「领取」超过 20 次/分钟），第 21 次返回 `429` 限流；也可用脚本 `scripts\extend-regression.ps1` 自动验证。
-2. 进入「业务审计」，筛选 `RATE_LIMIT_REJECT` 可见限流拦截记录；查看订单/退款等审计记录，`detail` 中手机号已脱敏为 `138****8000`、地址截断加 `****`，不含明文手机号。
+1. 在「优惠券」页连续点「领取」超过 20 次/分钟，第 21 次返回 `429` 限流；也可用脚本 `scripts\extend-regression.ps1` 自动验证（脚本使用 admin token）。
+2. 进入 `ceshi` 的「业务审计」（订单客服有 `order:audit:list` 权限），筛选 `RATE_LIMIT_REJECT` 可见限流拦截记录；查看订单/退款等审计记录，`detail` 中手机号已脱敏为 `139****9000`、地址截断加 `****`，不含明文手机号。
 3. 每条审计/状态轨迹都带 `trace_id`，与响应头 `X-Trace-Id` 对应，可用于排障串联。
 
 ---
@@ -226,10 +226,11 @@
 
 | 核验点 | 位置 / 表 | 正确表现 |
 | --- | --- | --- |
+| 角色分工 | `sys_user_role` / `sys_role_permission` | `zhangsan` 商品管理员、`ceshi` 订单客服（交易主链路）、`admin` 全权（运维与代审） |
 | 菜单与页签 | `sys_permission` | 一级「实训业务」`component='layouts/RouteView'`；无「工作台」；优惠券图标 `ant-design:gift-outlined` |
 | 商品图片 | `ord_product.image_url` + MinIO `order-product` 桶 | 上传后 URL 可匿名 GET，替换/删除商品时旧对象被清理 |
 | 缓存统计 | Redis `ord:cache:hit` / `ord:cache:miss` | 多次查询详情后命中率上升；写操作后 `ord:product:detail:{id}` 被删除 |
-| 下单与库存 | `ord_order` / `ord_order_item` / `ord_stock_log` | 每次扣减/回滚各一条流水，`before_stock`/`after_stock` 连续 |
+| 下单与库存 | `ord_order` / `ord_order_item` / `ord_stock_log` | 客服下单 `user_id=ceshi`；每次扣减/回滚各一条流水，`before_stock`/`after_stock` 连续 |
 | 消息状态 | `ord_message_log` | `PENDING → SENT → CONSUMED`，`payload` 保留事件 JSON，`retry_count` 记录重试 |
 | 批量下单金额 | `ord_order` | `100001×2 + 100002×1 + C100-20`：`697 - 20 = 677` |
 | 审批三档 | `ord_refund` / `ACT_*` | `≤200` 1 节点；`200~1000` 2 节点；`>1000` 3 节点；驳回恢复原订单状态 |
