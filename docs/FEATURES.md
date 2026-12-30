@@ -1,7 +1,7 @@
 # 订单履约与抢购平台：功能与业务逻辑详解
 
 > 本文以 `extend` 分支（功能最全）为基准，逐项说明系统现有功能、业务规则、技术实现、数据流转与一致性设计。
-> 配套文档：`docs/REQUIREMENTS.md`（业务 PRD）、`docs/DESIGN.md`（技术设计）、`docs/API-CONTRACT.md`（接口契约）、`docs/TASK-CARDS.md`（12 天任务卡）、`docs/LOCAL-SETUP.md`（部署手册）。
+> 配套文档：`docs/模拟需求文档.md`（业务 PRD）、`docs/技术设计文档.md`（技术设计）、`docs/API-CONTRACT.md`（接口契约）、`docs/TASK-CARDS.md`（12 天任务卡）、`docs/LOCAL-SETUP.md`（部署手册）。
 
 ## 1. 项目定位与分支范围
 
