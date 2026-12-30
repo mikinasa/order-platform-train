@@ -12,7 +12,7 @@
   </div>
 </template>
 <script lang="ts" name="order-OrdCouponList" setup>
-  import { onMounted, ref } from 'vue';
+  import { computed, onMounted, ref } from 'vue';
   import { BasicTable, TableAction, type BasicColumn } from '/@/components/Table';
   import { useListPage } from '/@/hooks/system/useListPage';
   import { useMessage } from '/@/hooks/web/useMessage';
@@ -34,7 +34,21 @@
   const [registerTable, { reload }] = tableContext;
   async function loadMy() { myCoupons.value = (await getMyCoupons()) || []; }
   onMounted(loadMy);
+  const claimedCouponIds = computed(() => new Set((myCoupons.value || []).map((c) => c.coupon_id)));
   function getActions(record: any) {
-    return [{ label: '领取', auth: 'order:coupon:claim', onClick: async () => { await claimCoupon(record.id); createMessage.success('领取成功'); loadMy(); reload(); } }];
+    const claimed = claimedCouponIds.value.has(record.id);
+    return [
+      {
+        label: claimed ? '已领取' : '领取',
+        disabled: claimed,
+        auth: 'order:coupon:claim',
+        onClick: async () => {
+          if (claimed) return;
+          await claimCoupon(record.id);
+          createMessage.success('领取成功');
+          await Promise.all([loadMy(), reload()]);
+        },
+      },
+    ];
   }
 </script>
