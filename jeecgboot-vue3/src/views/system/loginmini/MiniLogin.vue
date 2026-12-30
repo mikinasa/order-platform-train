@@ -157,7 +157,7 @@
   const departList = ref([]);
   //部门显示
   const showDepart = computed(()=>{
-    return departList.value.length > 1
+    return false; // 教学项目不使用部门/岗位，隐藏登录页部门选择
   })
   //获取部门缩写
   const getShortDeptName = computed(()=>{
