@@ -31,9 +31,13 @@ function Api-Call {
   $headers = @{}
   if ($Token) { $headers['X-Access-Token'] = $Token }
   $opt = @{ Method=$Method; Uri="$Global:BASE$Path"; Headers=$headers; UseBasicParsing=$true }
-  if ($null -ne $Body) { $opt['Body'] = ($Body | ConvertTo-Json -Depth 6 -Compress); $opt['ContentType'] = 'application/json' }
+  if ($null -ne $Body) {
+    $opt['Body'] = [Text.Encoding]::UTF8.GetBytes(($Body | ConvertTo-Json -Depth 6 -Compress))
+    $opt['ContentType'] = 'application/json; charset=utf-8'
+  }
   $r = Invoke-WebRequest @opt
+  $raw = [Text.Encoding]::UTF8.GetString($r.RawContentStream.ToArray())
   $json = $null
-  if ($r.Content -and ($r.Headers['Content-Type'] -match 'json')) { $json = $r.Content | ConvertFrom-Json }
-  return [pscustomobject]@{ Status=$r.StatusCode; TraceId=$r.Headers['X-Trace-Id']; Json=$json; Raw=$r.Content }
+  if ($raw -and ($r.Headers['Content-Type'] -match 'json')) { $json = $raw | ConvertFrom-Json }
+  return [pscustomobject]@{ Status=$r.StatusCode; TraceId=$r.Headers['X-Trace-Id']; Json=$json; Raw=$raw }
 }
