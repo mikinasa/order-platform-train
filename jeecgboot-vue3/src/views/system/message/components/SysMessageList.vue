@@ -288,7 +288,7 @@
 
 <style scoped lang="less">
    .msg-avatar {
-     background: linear-gradient(135deg, #1890ff, #0f766e) !important;
+     background: linear-gradient(135deg, #69c0ff, #018ffb) !important;
      color: #ffffff !important;
      box-shadow: 0 3px 10px rgba(15, 118, 110, 0.22);
    }
