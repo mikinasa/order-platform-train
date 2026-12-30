@@ -3255,7 +3255,7 @@ VALUES
 ('order_cart_add', 'order_cart_menu', '加入购物车', NULL, NULL, 0, 2, 'order:cart:add', '0', NULL, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),
 ('order_cart_edit', 'order_cart_menu', '修改购物车数量', NULL, NULL, 0, 2, 'order:cart:edit', '0', NULL, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),
 ('order_cart_delete', 'order_cart_menu', '清理购物车', NULL, NULL, 0, 2, 'order:cart:delete', '0', NULL, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),
-('order_coupon_menu', 'order_root', '优惠券', '/order/OrdCouponList', 'order/OrdCouponList', 1, 1, 'order:coupon:list', '0', 8.00, 'ant-design:ticket-outlined', 1, 0, '优惠券领取与使用', 'admin', NOW(), 0, 0, '1'),
+('order_coupon_menu', 'order_root', '优惠券', '/order/OrdCouponList', 'order/OrdCouponList', 1, 1, 'order:coupon:list', '0', 8.00, 'ant-design:gift-outlined', 1, 0, '优惠券领取与使用', 'admin', NOW(), 0, 0, '1'),
 ('order_coupon_claim', 'order_coupon_menu', '领取优惠券', NULL, NULL, 0, 2, 'order:coupon:claim', '0', NULL, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),
 ('order_refund_menu', 'order_root', '售后退款', '/order/OrdRefundList', 'order/OrdRefundList', 1, 1, 'order:refund:list', '0', 9.00, 'ant-design:rollback-outlined', 1, 0, '退款申请与审核', 'admin', NOW(), 0, 0, '1'),
 ('order_refund_apply', 'order_refund_menu', '申请退款', NULL, NULL, 0, 2, 'order:refund:apply', '0', NULL, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1'),
