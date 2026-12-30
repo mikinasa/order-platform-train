@@ -1,0 +1,149 @@
+// ============================================================
+// 项目主题弹框皮肤：与登录页「深蓝 -> 青绿」渐变视觉保持一致
+// 覆盖 a-modal / BasicModal 的通用弹框，无需逐个页面改模板
+// ============================================================
+@modal-brand-dark: #071b2f;
+@modal-brand-mid: #0b4c60;
+@modal-brand-teal: #0f766e;
+@modal-brand-accent: #5eead4;
+@modal-surface: #ffffff;
+@modal-border: #e6eef2;
+
+.ant-modal {
+  .ant-modal-content {
+    border-radius: 12px !important;
+    border: 1px solid rgba(15, 118, 110, 0.14);
+    box-shadow: 0 20px 64px rgba(7, 27, 47, 0.22) !important;
+    background: @modal-surface;
+    overflow: hidden;
+  }
+
+  .ant-modal-header {
+    position: relative;
+    padding: 16px 24px !important;
+    background: linear-gradient(120deg, @modal-brand-dark 0%, @modal-brand-mid 55%, @modal-brand-teal 100%) !important;
+    border-bottom: 0 !important;
+    border-radius: 0 !important;
+    overflow: hidden;
+
+    // 登录页同款细网格纹理
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.12;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.35) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.35) 1px, transparent 1px);
+      background-size: 36px 36px;
+    }
+
+    // 左侧青绿高亮条
+    &::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: linear-gradient(180deg, @modal-brand-accent, #14b8a6);
+    }
+
+    .ant-modal-title {
+      position: relative;
+      color: #ffffff !important;
+      font-size: 16px !important;
+      font-weight: 600 !important;
+      letter-spacing: 0.3px;
+      line-height: 24px !important;
+    }
+
+    .jeecg-basic-title {
+      color: #ffffff !important;
+    }
+
+    .jeecg-basic-modal-close {
+      color: rgba(255, 255, 255, 0.85) !important;
+      > span {
+        color: rgba(255, 255, 255, 0.85) !important;
+        &:hover {
+          color: #ffffff !important;
+        }
+      }
+    }
+  }
+
+  .ant-modal-close {
+    top: 13px !important;
+    right: 14px !important;
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: 8px !important;
+    color: rgba(255, 255, 255, 0.85) !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.2s, color 0.2s;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.16) !important;
+      color: #ffffff !important;
+    }
+  }
+
+  .ant-modal-body {
+    padding: 22px 24px !important;
+    background: @modal-surface;
+  }
+
+  .ant-modal-content .ant-modal-footer {
+    padding: 12px 24px !important;
+    background: #f6f9fb !important;
+    border-top: 1px solid @modal-border !important;
+
+    .ant-btn {
+      height: 34px;
+      border-radius: 6px;
+    }
+
+    .ant-btn-primary {
+      background: linear-gradient(135deg, lighten(@primary-color, 4%), darken(@primary-color, 8%)) !important;
+      border-color: transparent !important;
+      box-shadow: 0 4px 12px rgba(24, 144, 255, 0.26);
+    }
+  }
+
+  // 弹框内表单细节
+  .ant-form-item-label > label {
+    color: #1f2d3d;
+    font-weight: 500;
+  }
+
+  .ant-input,
+  .ant-input-number,
+  .ant-select-selector,
+  .ant-picker {
+    border-radius: 6px !important;
+  }
+}
+
+// 深色主题下保持弹框层次
+html[data-theme='dark'] {
+  .ant-modal {
+    .ant-modal-content {
+      background: #141414;
+      border-color: #303030;
+    }
+    .ant-modal-body {
+      background: #141414;
+    }
+    .ant-modal-content .ant-modal-footer {
+      background: #1a1a1a !important;
+      border-top-color: #303030 !important;
+    }
+    .ant-form-item-label > label {
+      color: rgba(255, 255, 255, 0.85);
+    }
+  }
+}
