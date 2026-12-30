@@ -69,9 +69,9 @@ export default {
     signUpFormTitle: 'Sign up',
     forgetFormTitle: 'Reset password',
 
-    signInTitle: 'Backstage management system',
-    signInDesc: 'Enter your personal details and get started!',
-    policy: 'I agree to the xxx Privacy Policy',
+    signInTitle: 'Order Fulfillment & Flash Sale Platform',
+    signInDesc: 'A 12-day full-stack Java training project: products, inventory, orders, messaging and approvals.',
+    policy: 'I agree to the Order Platform Privacy Policy',
     scanSign: `scanning the code to complete the login`,
 
     loginButton: 'Sign in',
