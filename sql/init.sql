@@ -2988,3 +2988,56 @@ INSERT INTO `sys_role_permission` (`id`, `role_id`, `permission_id`, `operate_da
 INSERT IGNORE INTO `sys_role_permission` (`id`, `role_id`, `permission_id`, `operate_date`)
 SELECT CONCAT('srp_ext_os_', p.id), '2026122800000000002', p.id, NOW()
 FROM sys_permission p WHERE p.id IN ('order_address_menu','order_address_add','order_address_edit','order_address_delete','order_cart_menu','order_cart_add','order_cart_edit','order_cart_delete','order_coupon_menu','order_coupon_claim','order_refund_menu','order_refund_apply','order_order_createBatch');
+
+-- ============================================================
+-- 教学业务角色重排：4 个业务角色 + 系统管理员（admin 仅系统管理）
+-- ============================================================
+INSERT IGNORE INTO `sys_permission`
+(`id`, `parent_id`, `name`, `url`, `component`, `is_route`, `menu_type`, `perms`, `perms_type`, `sort_no`, `icon`, `is_leaf`, `hidden`, `description`, `create_by`, `create_time`, `del_flag`, `rule_flag`, `status`)
+VALUES
+('order_product_list_btn', 'order_product_menu', '商品只读选品', NULL, NULL, 0, 2, 'order:product:list', '0', NULL, NULL, 1, 0, '下单弹窗选品只读权限，不展示商品管理菜单', 'admin', NOW(), 0, 0, '1'),
+('order_coupon_add', 'order_coupon_menu', '发布优惠券', NULL, NULL, 0, 2, 'order:coupon:add', '0', 16.00, NULL, 1, 0, '运营发布优惠券模板', 'admin', NOW(), 0, 0, '1'),
+('order_coupon_edit', 'order_coupon_menu', '优惠券上下架', NULL, NULL, 0, 2, 'order:coupon:edit', '0', 17.00, NULL, 1, 0, '运营启用/停用优惠券', 'admin', NOW(), 0, 0, '1'),
+('order_stock_readonly', 'order_stock_menu', '库存流水只读', NULL, NULL, 0, 2, 'order:stock:list', '0', NULL, NULL, 1, 0, '运维只读库存流水，不展示菜单', 'admin', NOW(), 0, 0, '1'),
+('order_dlq_retry_btn', 'order_order_menu', '死信重投(运维)', NULL, NULL, 0, 2, 'order:order:dlqRetry', '0', NULL, NULL, 1, 0, '消息运维页重投死信，不展示订单管理菜单', 'admin', NOW(), 0, 0, '1');
+
+UPDATE `sys_role` SET `role_name`='商品与营销运营', `role_code`='product_manager', `description`='维护商品主数据与图片、发布与上下架优惠券，不参与交易与审批' WHERE `id`='2026122800000000001';
+UPDATE `sys_role` SET `role_name`='商城客户', `role_code`='customer', `description`='浏览商品、地址/购物车/领券、下单/支付/取消、申请退款，不参与商品维护与履约' WHERE `id`='2026122800000000002';
+INSERT IGNORE INTO `sys_role` (`id`, `role_name`, `role_code`, `description`, `create_by`, `create_time`, `tenant_id`) VALUES
+('2026122800000000003', '履约与售后', 'fulfillment', '订单发货/完成、库存流水核对、售后退款受理与初审/主管审批', 'admin', NOW(), 0),
+('2026122800000000004', '运维与审计', 'ops_audit', '对账记录、消息运维与死信重投、财务审批、业务审计与脱敏核查', 'admin', NOW(), 0);
+
+INSERT IGNORE INTO `sys_user`
+(`id`, `username`, `realname`, `password`, `salt`, `sex`, `email`, `phone`, `status`, `del_flag`, `activiti_sync`, `work_no`, `create_by`, `create_time`, `update_by`, `update_time`, `user_identity`, `depart_ids`, `login_tenant_id`, `sort`, `iz_hide_contact`)
+VALUES
+('4021b1a0000000000000000000000001', 'lisi', '李四', '1b34b9e7e1c0ea1d', 'B4kL9pQ2', NULL, NULL, NULL, 1, 0, 1, '0006', 'admin', NOW(), 'admin', NOW(), 1, '', 0, 1000, NULL),
+('4021b1a0000000000000000000000002', 'wangwu', '王五', '78430f3e42e6141f', 'C7mR3nW8', NULL, NULL, NULL, 1, 0, 1, '0007', 'admin', NOW(), 'admin', NOW(), 1, '', 0, 1000, NULL);
+INSERT IGNORE INTO `sys_user_role` (`id`, `user_id`, `role_id`, `tenant_id`) VALUES
+('sur_ful_lisi', '4021b1a0000000000000000000000001', '2026122800000000003', 0),
+('sur_test_lisi', '4021b1a0000000000000000000000001', 'ee8626f80f7c2619917b6236f3a7f02b', 0),
+('sur_ops_wangwu', '4021b1a0000000000000000000000002', '2026122800000000004', 0),
+('sur_test_wangwu', '4021b1a0000000000000000000000002', 'ee8626f80f7c2619917b6236f3a7f02b', 0);
+
+DELETE FROM `sys_role_permission` WHERE `permission_id` LIKE 'order\_%' OR `permission_id` IN ('order_product_list_btn','order_coupon_add','order_coupon_edit','order_stock_readonly','order_dlq_retry_btn');
+UPDATE `sys_user` SET `user_identity`=1 WHERE `username`='admin';
+
+INSERT IGNORE INTO `sys_role_permission` (`id`, `role_id`, `permission_id`, `operate_date`)
+SELECT CONCAT('srp_v2_pm_', p.id), '2026122800000000001', p.id, NOW()
+FROM `sys_permission` p WHERE p.id IN ('order_root','order_product_menu','order_product_add','order_product_edit','order_product_delete','order_product_detail','order_product_cache_stats','order_product_uploadImage','order_coupon_menu','order_coupon_add','order_coupon_edit');
+
+INSERT IGNORE INTO `sys_role_permission` (`id`, `role_id`, `permission_id`, `operate_date`)
+SELECT CONCAT('srp_v2_cus_', p.id), '2026122800000000002', p.id, NOW()
+FROM `sys_permission` p WHERE p.id IN ('order_root','order_product_list_btn','order_product_detail','order_order_menu','order_order_create','order_order_detail','order_order_pay','order_order_cancel','order_order_flash','order_order_export','order_order_traces','order_order_createBatch','order_address_menu','order_address_add','order_address_edit','order_address_delete','order_cart_menu','order_cart_add','order_cart_edit','order_cart_delete','order_coupon_menu','order_coupon_claim','order_refund_menu','order_refund_apply');
+
+INSERT IGNORE INTO `sys_role_permission` (`id`, `role_id`, `permission_id`, `operate_date`)
+SELECT CONCAT('srp_v2_ful_', p.id), '2026122800000000003', p.id, NOW()
+FROM `sys_permission` p WHERE p.id IN ('order_root','order_order_menu','order_order_detail','order_order_export','order_order_traces','order_order_ship','order_order_complete','order_stock_menu','order_refund_menu','order_refund_audit','order_refund_task_list','order_refund_task_complete');
+
+INSERT IGNORE INTO `sys_role_permission` (`id`, `role_id`, `permission_id`, `operate_date`)
+SELECT CONCAT('srp_v2_ops_', p.id), '2026122800000000004', p.id, NOW()
+FROM `sys_permission` p WHERE p.id IN ('order_root','order_reconcile_menu','order_message_menu','order_message_retry','order_dlq_retry_btn','order_stock_readonly','order_refund_menu','order_refund_task_list','order_refund_task_complete','order_audit_menu');
+
+INSERT IGNORE INTO `sys_role_index` (`id`, `role_code`, `url`, `component`, `is_route`, `priority`, `status`, `create_by`, `create_time`, `update_by`, `update_time`, `sys_org_code`, `relation_type`) VALUES
+('home_admin', 'admin', '/system/user', 'system/user/index', 1, 0, '1', 'admin', NOW(), 'admin', NOW(), NULL, 'USER'),
+('home_zhangsan', 'zhangsan', '/order/OrdProductList', 'order/OrdProductList', 1, 0, '1', 'admin', NOW(), 'admin', NOW(), NULL, 'USER'),
+('home_wangwu', 'wangwu', '/order/OrdReconcileList', 'order/OrdReconcileList', 1, 0, '1', 'admin', NOW(), 'admin', NOW(), NULL, 'USER');

@@ -126,7 +126,7 @@ public class OrderJobHandler {
             qw.apply("stock < warning_stock");
         }
         List<OrdProduct> lowStock = productMapper.selectList(qw);
-        String adminUserId = resolveUserId("admin");
+        String operatorUserId = resolveUserId("zhangsan");
         int alerted = 0;
         for (OrdProduct product : lowStock) {
             String key = ALERT_PREFIX + product.getId();
@@ -138,10 +138,10 @@ public class OrderJobHandler {
             jdbcTemplate.update("INSERT INTO sys_announcement(id, titile, msg_content, sender, msg_category, "
                             + "msg_type, send_status, send_time, user_ids, create_by, create_time, del_flag, notice_type) "
                             + "VALUES(?,?,?,'system','2','1','1',NOW(),?,'system',NOW(),'0','system')",
-                    annId, title, content, adminUserId);
+                    annId, title, content, operatorUserId);
             jdbcTemplate.update("INSERT INTO sys_announcement_send(id, annt_id, user_id, read_flag, create_time) "
                             + "VALUES(?,?,?,0,NOW())",
-                    UUID.randomUUID().toString().replace("-", ""), annId, adminUserId);
+                    UUID.randomUUID().toString().replace("-", ""), annId, operatorUserId);
             alerted++;
         }
         XxlJobHelper.log("low stock scanned={}, alerted={}", lowStock.size(), alerted);

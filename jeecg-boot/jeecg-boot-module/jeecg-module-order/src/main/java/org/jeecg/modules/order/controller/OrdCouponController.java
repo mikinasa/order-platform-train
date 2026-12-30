@@ -58,6 +58,22 @@ public class OrdCouponController {
         return Result.OK("领取成功");
     }
 
+    @Operation(summary = "发布优惠券（运营）")
+    @PostMapping("/add")
+    @RequiresPermissions("order:coupon:add")
+    @AutoLog(value = "优惠券-发布", operateType = 1)
+    public Result<OrdCoupon> add(@RequestBody OrdCoupon req) {
+        return Result.OK(couponService.publish(req, currentUser()));
+    }
+
+    @Operation(summary = "优惠券上下架（运营）")
+    @PutMapping("/status/{couponId}")
+    @RequiresPermissions("order:coupon:edit")
+    @AutoLog(value = "优惠券-上下架", operateType = 3)
+    public Result<String> changeStatus(@PathVariable String couponId, @RequestParam int status) {
+        couponService.changeStatus(couponId, status, currentUser());
+        return Result.OK("状态已更新");
+    }
     private String currentUser() {
         try {
             Object principal = org.apache.shiro.SecurityUtils.getSubject().getPrincipal();

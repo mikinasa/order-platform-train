@@ -26,6 +26,11 @@ function Get-Token {
   return $json.result.token
 }
 
+function Get-RoleTokens {
+  $t = @{}
+  foreach ($u in @('zhangsan','ceshi','lisi','wangwu')) { $t[$u] = Get-Token -Username $u -Password 'admin123' }
+  return $t
+}
 function Api-Call {
   param([string]$Method = 'GET', [string]$Path = '', [object]$Body = $null, [string]$Token = '')
   $headers = @{}

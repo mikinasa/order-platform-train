@@ -56,9 +56,9 @@ public class RefundWorkflowService {
         vars.put("reason", refund.getReason() == null ? "" : refund.getReason());
         vars.put("applicant", operator == null ? "anonymous" : operator);
         vars.put("approved", false);
-        vars.put("serviceAssignee", "admin");
-        vars.put("managerAssignee", "zhangsan");
-        vars.put("financeAssignee", "admin");
+        vars.put("serviceAssignee", "lisi");
+        vars.put("managerAssignee", "lisi");
+        vars.put("financeAssignee", "wangwu");
         ProcessInstance pi = runtimeService.startProcessInstanceByKey(PROCESS_KEY, vars);
         refund.setProcessInstanceId(pi.getId());
         refundMapper.updateById(refund);
@@ -92,7 +92,7 @@ public class RefundWorkflowService {
     public String complete(String taskId, boolean approve, String comment, String operator) {
         Task task = taskService.createTaskQuery().taskId(taskId).singleResult();
         if (task == null) throw new JeecgBootException("审批任务不存在或已处理", 404);
-        if (!"admin".equals(operator) && !operator.equals(task.getAssignee())) {
+        if (!operator.equals(task.getAssignee())) {
             throw new JeecgBootException("无权审批该任务", 403);
         }
         String pid = task.getProcessInstanceId();

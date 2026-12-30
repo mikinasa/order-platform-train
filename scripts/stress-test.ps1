@@ -2,7 +2,7 @@ param([int[]]$Levels = @(10, 50, 100, 200), [int]$TotalPerLevel = 100, [string]$
 . (Join-Path $PSScriptRoot 'common.ps1')
 Add-Type -Path (Join-Path $PSScriptRoot 'OrderStressRunner.cs') -ReferencedAssemblies 'System.Net.Http','System.Core'
 
-$token = Get-Token
+$token = Get-Token -Username 'ceshi' -Password 'admin123'
 $url = "$Global:BASE/order/order/flash"
 $report = Join-Path $PSScriptRoot '..\_runtime\stress-report.csv'
 New-Item -ItemType Directory -Force -Path (Split-Path $report) | Out-Null

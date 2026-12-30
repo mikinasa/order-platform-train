@@ -9,17 +9,17 @@ function Invoke-Sql([string]$Sql) {
 }
 
 if ($Mode -in @('pending', 'all')) {
-  $token = Get-Token
+  $token = Get-Token -Username 'ceshi' -Password 'admin123'
   $orders = Api-Call -Token $token -Path '/order/order/list?pageNo=1&pageSize=1'
   $orderNo = $orders.Json.result.records[0].orderNo
   $mid = 'fault-pending-' + [Guid]::NewGuid().ToString('N')
-  $payload = @{ messageId=$mid; orderNo=$orderNo; userId='admin'; productId='100004'; quantity=1 } | ConvertTo-Json -Compress
+  $payload = @{ messageId=$mid; orderNo=$orderNo; userId='ceshi'; productId='100004'; quantity=1 } | ConvertTo-Json -Compress
   Invoke-Sql ("INSERT IGNORE INTO ord_message_log(id,message_id,topic,status,payload,retry_count,create_time) VALUES('" + $mid + "','" + $mid + "','order.created.queue','PENDING','" + $payload + "',0,NOW());")
   Write-Output "[INJECT] pending outbox: $mid (run retryPendingMessageJob)"
 }
 
 if ($Mode -in @('timeout', 'all')) {
-  $token = Get-Token
+  $token = Get-Token -Username 'ceshi' -Password 'admin123'
   $req = 'fault-to-' + [Guid]::NewGuid().ToString('N')
   $created = Api-Call -Token $token -Method Post -Path '/order/order/create' -Body @{ productId='100004'; quantity=1; requestId=$req }
   $orderNo = $created.Json.result
@@ -34,7 +34,7 @@ if ($Mode -in @('lowstock', 'all')) {
 
 if ($Mode -in @('dlq', 'all')) {
   $auth = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('admin:admin123'))
-  $evt = @{ messageId='fault-dlq'; orderNo='FAULT-1'; userId='admin'; productId='100004'; quantity=1 } | ConvertTo-Json -Compress
+  $evt = @{ messageId='fault-dlq'; orderNo='FAULT-1'; userId='ceshi'; productId='100004'; quantity=1 } | ConvertTo-Json -Compress
   $body = @{ properties=@{ content_type='application/json' }; payload=$evt } | ConvertTo-Json -Depth 4 -Compress
   $r = Invoke-WebRequest -UseBasicParsing -Method Post -Uri 'http://localhost:15672/api/queues/%2F/order.dlx.queue/publish' -Headers @{ Authorization = ('Basic ' + $auth) } -Body $body -ContentType 'application/json'
   Write-Output ("[INJECT] dlq message status=" + $r.StatusCode + " (run /order/order/dlq/retry)")

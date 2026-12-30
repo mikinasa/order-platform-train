@@ -46,6 +46,8 @@ enum Api {
   couponList = '/order/coupon/list',
   couponMy = '/order/coupon/my',
   couponClaim = '/order/coupon/claim',
+  couponAdd = '/order/coupon/add',
+  couponStatus = '/order/coupon/status',
   refundList = '/order/refund/list',
   refundApply = '/order/refund/apply',
   refundAudit = '/order/refund/audit',
@@ -149,6 +151,8 @@ export const clearCart = () => orderDelete({ url: Api.cartClear });
 export const getCouponList = () => orderGet({ url: Api.couponList });
 export const getMyCoupons = (status?: string) => orderGet({ url: Api.couponMy, params: { status } });
 export const claimCoupon = (couponId: string) => orderPost({ url: `${Api.couponClaim}/${couponId}` });
+export const publishCoupon = (params: Recordable) => orderPost({ url: Api.couponAdd, params });
+export const changeCouponStatus = (couponId: string, status: number) => orderPut({ url: `${Api.couponStatus}/${couponId}`, params: { status } });
 
 export const getRefundList = (params?: Recordable) => orderGet({ url: Api.refundList, params });
 export const applyRefund = (params: Recordable) => orderPost({ url: Api.refundApply, params });

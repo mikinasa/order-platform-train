@@ -48,16 +48,4 @@ VALUES
 ('order_refund_task_complete', 'order_refund_menu', '审批退款任务', NULL, NULL, 0, 2, 'order:refund:task:complete', '0', 15.00, NULL, 1, 0, NULL, 'admin', NOW(), 0, 0, '1');
 
 
--- 授权给 JeecgBoot 管理员角色（admin 账号默认拥有全部权限，此处便于其他角色分配）
-INSERT IGNORE INTO `sys_role_permission` (`id`, `role_id`, `permission_id`, `operate_date`)
-SELECT CONCAT('srp_order_', p.id), 'f6817f48af4fb3af11b9e8bf182f618b', p.id, NOW()
-FROM `sys_permission` p
-WHERE p.id LIKE 'order_%';
-
-
-
--- 方案A扩展权限：订单客服仅获交易主链路（地址/购物车/领券/批量下单/申请退款）；
--- 发货/完成/死信重投/退款审核与审批/业务审计/消息运维归管理员，商品管理员不参与交易与优惠券
-INSERT IGNORE INTO `sys_role_permission` (`id`, `role_id`, `permission_id`, `operate_date`)
-SELECT CONCAT('srp_ext_os_', p.id), '2026122800000000002', p.id, NOW()
-FROM sys_permission p WHERE p.id IN ('order_address_menu','order_address_add','order_address_edit','order_address_delete','order_cart_menu','order_cart_add','order_cart_edit','order_cart_delete','order_coupon_menu','order_coupon_claim','order_refund_menu','order_refund_apply','order_order_createBatch');
+-- 角色授权统一由 sql/init.sql 末尾「教学业务角色重排」段落维护（4 业务角色 + 系统管理员）

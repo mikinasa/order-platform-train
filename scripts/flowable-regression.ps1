@@ -1,4 +1,4 @@
-﻿$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 . "$PSScriptRoot\common.ps1"
 
@@ -29,52 +29,53 @@ function Get-OrderRow([string]$Token, [string]$OrderNo) {
   return @($r.Json.result.records)[0]
 }
 
-$token = Get-Token
+$T = Get-RoleTokens
+$cus = $T.ceshi; $ful = $T.lisi; $ops = $T.wangwu
 Write-Host '[INFO] token acquired'
 
-$r = Api-Call -Token $token -Path '/order/refund/process/definition'
+$r = Api-Call -Token $cus -Path '/order/refund/process/definition'
 Check 'process definition deployed' ($r.Json.result.deployed -eq $true -and $r.Json.result.key -eq 'refundApproval') "(version=$($r.Json.result.version))"
 
 # Case 1: amount <= 200 -> service review only
-$o1 = New-PaidOrder $token '100001' 1
-$rf1 = Apply-Refund $token $o1
+$o1 = New-PaidOrder $cus '100001' 1
+$rf1 = Apply-Refund $cus $o1
 Check 'case1 refund started (199)' (-not [string]::IsNullOrWhiteSpace($rf1))
-$t1 = Get-Task $token $rf1
+$t1 = Get-Task $ful $rf1
 Check 'case1 service task created' ($t1.taskKey -eq 'service_review') "(task=$($t1.taskName), assignee=$($t1.assignee))"
-$r = Api-Call -Method Post -Token $token -Path '/order/refund/tasks/complete' -Body @{ taskId = $t1.taskId; approve = $true; comment = 'agree' }
+$r = Api-Call -Method Post -Token $ful -Path '/order/refund/tasks/complete' -Body @{ taskId = $t1.taskId; approve = $true; comment = 'agree' }
 Check 'case1 approved in one step' ($r.Json.result -eq 'APPROVED') "(result=$($r.Json.result))"
-Check 'case1 order REFUNDED' ((Get-OrderRow $token $o1).status -eq 'REFUNDED')
-$r = Api-Call -Token $token -Path ('/order/refund/process/status?refundNo=' + $rf1)
+Check 'case1 order REFUNDED' ((Get-OrderRow $cus $o1).status -eq 'REFUNDED')
+$r = Api-Call -Token $cus -Path ('/order/refund/process/status?refundNo=' + $rf1)
 Check 'case1 flow finished' ($r.Json.result.flowStatus -eq 'APPROVED' -and @($r.Json.result.historyTasks).Count -eq 1)
 
 # Case 2: 200 < amount <= 1000 -> service + manager
-$o2 = New-PaidOrder $token '100002' 2
-$rf2 = Apply-Refund $token $o2
-$t2 = Get-Task $token $rf2
-$r = Api-Call -Method Post -Token $token -Path '/order/refund/tasks/complete' -Body @{ taskId = $t2.taskId; approve = $true; comment = 'agree' }
+$o2 = New-PaidOrder $cus '100002' 2
+$rf2 = Apply-Refund $cus $o2
+$t2 = Get-Task $ful $rf2
+$r = Api-Call -Method Post -Token $ful -Path '/order/refund/tasks/complete' -Body @{ taskId = $t2.taskId; approve = $true; comment = 'agree' }
 Check 'case2 routed to manager' ($r.Json.result -eq 'NEXT:manager_review') "(result=$($r.Json.result))"
-$t2b = Get-Task $token $rf2
+$t2b = Get-Task $ful $rf2
 Check 'case2 manager task active' ($t2b.taskKey -eq 'manager_review')
-$r = Api-Call -Method Post -Token $token -Path '/order/refund/tasks/complete' -Body @{ taskId = $t2b.taskId; approve = $true; comment = 'agree' }
+$r = Api-Call -Method Post -Token $ful -Path '/order/refund/tasks/complete' -Body @{ taskId = $t2b.taskId; approve = $true; comment = 'agree' }
 Check 'case2 approved in two steps' ($r.Json.result -eq 'APPROVED')
-Check 'case2 order REFUNDED' ((Get-OrderRow $token $o2).status -eq 'REFUNDED')
-$r = Api-Call -Token $token -Path ('/order/refund/process/status?refundNo=' + $rf2)
+Check 'case2 order REFUNDED' ((Get-OrderRow $cus $o2).status -eq 'REFUNDED')
+$r = Api-Call -Token $cus -Path ('/order/refund/process/status?refundNo=' + $rf2)
 Check 'case2 history has 2 nodes' (@($r.Json.result.historyTasks).Count -eq 2)
 
 # Case 3: amount > 1000 -> service + manager + finance, reject at finance
-$o3 = New-PaidOrder $token '100002' 5
-$rf3 = Apply-Refund $token $o3
-$t3 = Get-Task $token $rf3
-$null = Api-Call -Method Post -Token $token -Path '/order/refund/tasks/complete' -Body @{ taskId = $t3.taskId; approve = $true; comment = 'agree' }
-$t3b = Get-Task $token $rf3
-$r = Api-Call -Method Post -Token $token -Path '/order/refund/tasks/complete' -Body @{ taskId = $t3b.taskId; approve = $true; comment = 'agree' }
+$o3 = New-PaidOrder $cus '100002' 5
+$rf3 = Apply-Refund $cus $o3
+$t3 = Get-Task $ful $rf3
+$null = Api-Call -Method Post -Token $ful -Path '/order/refund/tasks/complete' -Body @{ taskId = $t3.taskId; approve = $true; comment = 'agree' }
+$t3b = Get-Task $ful $rf3
+$r = Api-Call -Method Post -Token $ful -Path '/order/refund/tasks/complete' -Body @{ taskId = $t3b.taskId; approve = $true; comment = 'agree' }
 Check 'case3 routed to finance' ($r.Json.result -eq 'NEXT:finance_review') "(result=$($r.Json.result))"
-$t3c = Get-Task $token $rf3
+$t3c = Get-Task $ops $rf3
 Check 'case3 finance task active' ($t3c.taskKey -eq 'finance_review')
-$r = Api-Call -Method Post -Token $token -Path '/order/refund/tasks/complete' -Body @{ taskId = $t3c.taskId; approve = $false; comment = 'reject' }
+$r = Api-Call -Method Post -Token $ops -Path '/order/refund/tasks/complete' -Body @{ taskId = $t3c.taskId; approve = $false; comment = 'reject' }
 Check 'case3 rejected at finance' ($r.Json.result -eq 'REJECTED')
-Check 'case3 order restored to PAID' ((Get-OrderRow $token $o3).status -eq 'PAID')
-$r = Api-Call -Token $token -Path ('/order/refund/process/status?refundNo=' + $rf3)
+Check 'case3 order restored to PAID' ((Get-OrderRow $cus $o3).status -eq 'PAID')
+$r = Api-Call -Token $cus -Path ('/order/refund/process/status?refundNo=' + $rf3)
 Check 'case3 flow status REJECTED' ($r.Json.result.flowStatus -eq 'REJECTED' -and @($r.Json.result.historyTasks).Count -eq 3)
 
 Write-Host "--- SUMMARY: PASS=$pass FAIL=$fail ---"

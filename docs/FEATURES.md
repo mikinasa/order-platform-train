@@ -53,7 +53,7 @@
 | 金额与优惠券 | 满减/折扣封顶、领券、核销、取消/超时/整单退款回退 | `OrdCouponService`、`OrdCouponController` | `OrdCouponList.vue` | `ord_coupon`、`ord_coupon_user` | MySQL、Redis Lua |
 | 订单履约 | 状态机校验、支付/发货/完成/取消/超时关单、轨迹查询、CSV 导出、多条件筛选 | `OrderStatus`、`OrdOrderServiceImpl.transitionStatus` | `OrdOrderList.vue` | `ord_order`、`ord_order_status_log` | MySQL |
 | 退款售后 | 整单/部分退款、审批通过回滚库存与券、驳回恢复原状态 | `OrdRefundController`、`OrdOrderServiceImpl.applyRefund/auditRefund` | `OrdRefundList.vue` | `ord_refund`、`ord_order`、`ord_stock_log` | MySQL |
-| Flowable 审批 | BPMN 金额分级审批（客服→主管→财务）、待办、审批、流程轨迹、管理员直审 | `RefundWorkflowService`、`OrdRefundFlowController` | `OrdRefundList.vue` 待办/轨迹弹窗 | `ACT_*`（39 张）、`ord_refund.process_instance_id` | Flowable 8.0.0、MySQL |
+| Flowable 审批 | BPMN 金额分级审批（客服→主管→财务）、待办、审批、流程轨迹、履约与售后直审 | `RefundWorkflowService`、`OrdRefundFlowController` | `OrdRefundList.vue` 待办/轨迹弹窗 | `ACT_*`（39 张）、`ord_refund.process_instance_id` | Flowable 8.0.0、MySQL |
 | 可靠消息 | Confirm/Return、本地消息表状态机、幂等消费、站内信、死信重投、单条重投 | `OrderEventPublisher`、`OrderEventConsumer`、`OrderEventConsumeService`、`OrderDlqRetryService` | `OrdMessageList.vue` | `ord_message_log`、`sys_announcement` | RabbitMQ、MySQL |
 | 调度任务 | 超时关单、日终对账、待发消息重投、低库存预警 | `OrderJobHandler` | `OrdReconcileList.vue` | `ord_reconcile_record`、`sys_announcement` | xxl-job、Redis |
 | 限流与审计 | 注解式 Lua 原子限流、敏感字段写前脱敏审计 | `RateLimitAspect`、`OrderAuditService` | `OrdAuditList.vue` | `ord_audit_log` | Redis Lua、MySQL |
@@ -157,7 +157,7 @@ REFUNDING -> REFUNDED / PAID / SHIPPED / COMPLETED（驳回时按轨迹恢复）
 **退款单业务**（`extend`）：
 
 - `POST /order/refund/apply`：校验订单状态可退款、无进行中的退款单；支持整单或指定 `productId + quantity` 部分退款，金额按明细单价计算；插入 `ord_refund(status=APPLYING)`，订单流转到 `REFUNDING`。
-- `POST /order/refund/audit`：管理员直审。通过时按退款范围回滚库存（写 `ORDER_REFUND` 流水）、整单退款释放优惠券、订单置 `REFUNDED`；驳回时从 `ord_order_status_log` 找到进入 `REFUNDING` 前的状态并恢复。
+- `POST /order/refund/audit`：履约与售后直审。通过时按退款范围回滚库存（写 `ORDER_REFUND` 流水）、整单退款释放优惠券、订单置 `REFUNDED`；驳回时从 `ord_order_status_log` 找到进入 `REFUNDING` 前的状态并恢复。
 
 **Flowable 审批流**（`extend` A6）：
 
@@ -165,14 +165,14 @@ REFUNDING -> REFUNDED / PAID / SHIPPED / COMPLETED（驳回时按轨迹恢复）
 
 | 金额 | 审批节点 | 处理人变量 |
 | --- | --- | --- |
-| ≤ 200 | 客服初审 `service_review` | `serviceAssignee = admin` |
-| 200 < 金额 ≤ 1000 | 客服初审 → 主管审批 `manager_review` | `managerAssignee = zhangsan` |
-| > 1000 | 客服初审 → 主管审批 → 财务审批 `finance_review` | `financeAssignee = admin` |
+| ≤ 200 | 客服初审 `service_review` | `serviceAssignee = lisi` |
+| 200 < 金额 ≤ 1000 | 客服初审 → 主管审批 `manager_review` | `managerAssignee = lisi` |
+| > 1000 | 客服初审 → 主管审批 → 财务审批 `finance_review` | `financeAssignee = wangwu` |
 
 - 任一节点驳回走 `rejected_end`；全部通过走 `approved_end`。
 - `RefundWorkflowService.start()` 在申请退款后自动启动流程实例，并把 `pi.getId()` 写入 `ord_refund.process_instance_id`；入口 `/order/refund/process/start` 可作补偿启动；`deployIfMissing()` 在流程定义缺失时自动补部署 BPMN。
-- `pendingTasks(assignee)` 查 `ACT_RU_TASK` 活动待办并关联流程变量返回 `refundNo / orderNo / amount / reason`；`complete(taskId, approve, comment)` 校验审批人（管理员可代审），写入 `approved / comment / approver` 并完成任务：仍在流转时返回 `NEXT:<taskDefinitionKey>`（如 `NEXT:manager_review`），流程结束时通过查询 `approved_end` 历史节点判定结果，调用 `ordOrderService.auditRefund()` 联动库存与优惠券，返回 `APPROVED` / `REJECTED`。
-- 管理员直审 `POST /order/refund/audit` 会先 `terminate()` 终止未结束的流程实例，避免 `ACT_RU_TASK` 悬挂；`/order/refund/process/status?refundNo=` 返回流程状态、活动节点与历史审批轨迹。
+- `pendingTasks(assignee)` 查 `ACT_RU_TASK` 活动待办并关联流程变量返回 `refundNo / orderNo / amount / reason`；`complete(taskId, approve, comment)` 严格校验 task.getAssignee()（无管理员代审后门），写入 `approved / comment / approver` 并完成任务：仍在流转时返回 `NEXT:<taskDefinitionKey>`（如 `NEXT:manager_review`），流程结束时通过查询 `approved_end` 历史节点判定结果，调用 `ordOrderService.auditRefund()` 联动库存与优惠券，返回 `APPROVED` / `REJECTED`。
+- 履约与售后直审 `POST /order/refund/audit` 会先 `terminate()` 终止未结束的流程实例，避免 `ACT_RU_TASK` 悬挂；`/order/refund/process/status?refundNo=` 返回流程状态、活动节点与历史审批轨迹。
 - Flowable 8.0.0 的 39 张 `ACT_*` 表由 `sql/flowable-schema.sql` 初始化（`ACT_GE_PROPERTY` 版本 `8.0.0.0`），`scripts/init-db.bat` 已包含导入步骤；Nacos `jeecg-dev.yaml` 配置 `history-level: audit`、`database-schema-update: true`、`process-definition-location-prefix: classpath:/processes/`。
 
 ### 4.10 RabbitMQ 可靠消息与死信运维
@@ -216,6 +216,17 @@ return c
 
 登录验证码与 AES 密码、JWT + Shiro RBAC、菜单与按钮权限、`@AutoLog` 操作日志、数据字典、代码生成器、Feign、Swagger、动态网关路由（`sys_gateway_route` → Redis `sys:cache:cloud:gateway_routes` → Gateway）均来自 JeecgBoot 底座，不作为学生记忆重点。业务站内信复用平台 `sys_announcement` / `sys_announcement_send` 两张表。
 
+### 4.15 教学业务角色与权限矩阵（extend）
+
+| 账号 / 角色 | 实训业务菜单 | 关键权限与职责 |
+| --- | --- | --- |
+| `admin` / 管理员 | 无（仅用户管理、角色管理） | `user_identity=1`，零 `order:` 权限，纯系统管理；xxl-job 调度控制台仍用 `admin/admin123` |
+| `zhangsan` / 商品与营销运营 | 商品管理、优惠券 | 商品增删改、MinIO 图片、缓存统计、优惠券发布与上下架（`order:coupon:add/edit`） |
+| `ceshi` / 商城客户 | 订单管理、收货地址、购物车、优惠券、售后退款 | 地址/购物车/领券/下单/抢购/批量下单/支付/取消/导出/轨迹/申请退款；商品只读选品但不显示商品管理菜单 |
+| `lisi` / 履约与售后 | 订单管理、库存流水、售后退款 | 发货/完成、库存流水、退款初审与主管审批（`service_review`/`manager_review`）、直审（`order:refund:audit`） |
+| `wangwu` / 运维与审计 | 对账记录、消息运维、售后退款、业务审计 | 对账、消息重投与死信重投、库存流水只读（隐藏菜单）、财务审批（`finance_review`）、业务审计 |
+
+权限数据由 `sql/init.sql` 末尾「教学业务角色重排」段落维护；新增或调整权限后需清理 Redis `shiro:cache:*` 与 `sys:cache:*`。
 ## 5. 数据模型
 
 ### 5.1 13 张 `ord_*` 业务表
@@ -236,7 +247,7 @@ return c
 | `ord_refund` | 售后退款单 | `refund_no`、`order_no`、`product_id`、`quantity`、`amount`、`status(APPLYING/APPROVED/REJECTED)`、`audit_by / audit_time`、`process_instance_id` |
 | `ord_audit_log` | 业务审计日志 | `biz_type / biz_no`、`operator`、`detail`（脱敏）、`trace_id` |
 
-`sql/order-tables.sql` 为 13 张表的权威 DDL，`sql/init.sql` 的业务表段与之完全一致；`sql/order-permissions.sql` 定义 39 条 `order:` 菜单与按钮权限及角色授权。
+`sql/order-tables.sql` 为 13 张表的权威 DDL，`sql/init.sql` 的业务表段与之完全一致；`sql/order-permissions.sql` 定义 39 条 `order:` 菜单与按钮权限；角色授权统一由 sql/init.sql 末尾「教学业务角色重排」段落维护（4 业务角色 + 系统管理员）。
 
 ### 5.2 Flowable 与平台表
 
@@ -266,7 +277,7 @@ return c
 2. **防超卖双层防护**：Redis + Lua 先做原子预扣（抢购场景挡掉大部分并发），MySQL 条件更新 `stock >= qty` 做最终落库校验；每次扣减/回滚都写 `ord_stock_log`，对账任务校验借贷平衡。
 3. **事务与消息一致性**：本地消息表与业务写在同一个 MySQL 事务内，只有 `afterCommit` 才发 MQ；发失败保留 `PENDING` 由定时任务/手工接口补偿；消费端事务内写站内信并标记为 `CONSUMED`，异常入死信队列，实现「至少一次投递 + 消费端幂等」。
 4. **缓存一致性**：所有写操作删详情与库存缓存，详情缓存用 TTL 抖动 + 空值 + 互斥锁应对穿透/击穿/雪崩；库存缓存由扣减/回滚后的最新值刷新。
-5. **状态一致性**：`OrderStatus.canTransition()` + CAS 条件更新防并发非法流转；退款审批结束时统一调用 `auditRefund()` 联动库存/券/状态，管理员直审先终止 Flowable 实例防止双写与悬挂任务。
+5. **状态一致性**：`OrderStatus.canTransition()` + CAS 条件更新防并发非法流转；退款审批结束时统一调用 `auditRefund()` 联动库存/券/状态，履约与售后直审先终止 Flowable 实例防止双写与悬挂任务。
 6. **限流与审计**：高频接口前置 Lua 原子限流，超限写审计返回 429；所有关键业务写 `ord_audit_log` 并脱敏手机号与地址。
 
 ## 8. 端到端时序
@@ -327,11 +338,11 @@ sequenceDiagram
 | 后端编译与单测 | `mvn -pl jeecg-boot-module/jeecg-module-order test -DskipTests=false` | 13/13 通过 |
 | 前端构建 | `npm run build`（`jeecgboot-vue3`） | 通过 |
 | 基线接口回归 | `scripts\api-regression.ps1` | 19/19 PASS |
-| 方案 A 回归 | `scripts\extend-regression.ps1` | 20/20 PASS |
+| 方案 A 回归 | `scripts\extend-regression.ps1` | 22/22 PASS |
 | Flowable 审批回归 | `scripts\flowable-regression.ps1` | 16/16 PASS（一/二/三级路径与驳回恢复） |
 | 压测与故障造数 | `scripts\stress-test.ps1`、`scripts\fault-inject.ps1` | 10 并发 10/10 成功，P95 约 431ms；PENDING 注入可重投恢复 |
 
-访问入口：前端 `http://localhost:3100`（admin/admin123）、xxl-job `http://localhost:9080/`（admin/admin123）、RabbitMQ `http://localhost:15672`（admin/admin123）、MinIO `http://localhost:9001`（minioadmin/minioadmin123）、Nacos `http://localhost:18080`。
+访问入口：前端（业务账号 admin/zhangsan/ceshi/lisi/wangwu，密码均为 admin123；admin 仅系统管理） `http://localhost:3100`、xxl-job `http://localhost:9080/`、RabbitMQ `http://localhost:15672`、MinIO `http://localhost:9001`（minioadmin/minioadmin123）、Nacos `http://localhost:18080`。
 
 ## 10. 教学分层与代码位置索引
 

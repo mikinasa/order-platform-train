@@ -133,4 +133,50 @@ public class OrdCouponService {
                     "couponId=" + order.getCouponId());
         }
     }
-}
+
+    /** 运营发布优惠券模板 */
+    @Transactional(rollbackFor = Exception.class)
+    public OrdCoupon publish(OrdCoupon req, String operator) {
+        if (req == null || req.getCouponCode() == null || req.getCouponCode().isBlank())
+            throw new JeecgBootException("券编码不能为空", 400);
+        if (req.getName() == null || req.getName().isBlank())
+            throw new JeecgBootException("券名称不能为空", 400);
+        if (!"FIXED".equals(req.getType()) && !"PERCENT".equals(req.getType()))
+            throw new JeecgBootException("券类型仅支持 FIXED/PERCENT", 400);
+        Long exists = couponMapper.selectCount(new LambdaQueryWrapper<OrdCoupon>()
+                .eq(OrdCoupon::getCouponCode, req.getCouponCode()));
+        if (exists > 0) throw new JeecgBootException("券编码已存在", 409);
+        if (req.getTotalCount() == null || req.getTotalCount() < 1)
+            throw new JeecgBootException("发放总量必须大于 0", 400);
+        if (req.getMinAmount() == null) req.setMinAmount(BigDecimal.ZERO);
+        if ("FIXED".equals(req.getType())) {
+            if (req.getDiscountAmount() == null || req.getDiscountAmount().compareTo(BigDecimal.ZERO) <= 0)
+                throw new JeecgBootException("固定优惠金额必须大于 0", 400);
+        } else {
+            if (req.getDiscountRate() == null || req.getDiscountRate().compareTo(BigDecimal.ZERO) <= 0
+                    || req.getDiscountRate().compareTo(BigDecimal.ONE) > 0)
+                throw new JeecgBootException("折扣率须在 (0,1] 之间", 400);
+        }
+        if (req.getStartTime() != null && req.getEndTime() != null && req.getStartTime().after(req.getEndTime()))
+            throw new JeecgBootException("生效时间不能晚于失效时间", 400);
+        req.setId(UUID.randomUUID().toString().replace("-", ""));
+        req.setUsedCount(0);
+        req.setStatus(req.getStatus() == null ? 1 : req.getStatus());
+        req.setCreateBy(operator);
+        req.setCreateTime(new Date());
+        couponMapper.insert(req);
+        auditService.record("COUPON_PUBLISH", req.getCouponCode(), operator,
+                "type=" + req.getType() + ", total=" + req.getTotalCount());
+        return req;
+    }
+
+    /** 运营启用/停用优惠券 */
+    @Transactional(rollbackFor = Exception.class)
+    public void changeStatus(String couponId, int status, String operator) {
+        if (status != 0 && status != 1) throw new JeecgBootException("状态仅支持 0/1", 400);
+        OrdCoupon coupon = couponMapper.selectById(couponId);
+        if (coupon == null) throw new JeecgBootException("优惠券不存在", 404);
+        couponMapper.update(null, new LambdaUpdateWrapper<OrdCoupon>()
+                .eq(OrdCoupon::getId, couponId).set(OrdCoupon::getStatus, status));
+        auditService.record("COUPON_STATUS", coupon.getCouponCode(), operator, "status=" + status);
+    }}
