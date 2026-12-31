@@ -123,7 +123,7 @@ pnpm install
 pnpm dev
 ```
 
-登录 `http://localhost:3100`（admin / admin123），可看到左侧「实训业务」菜单（商品管理、订单管理）。点击商品管理验证分页查询与 RBAC 按钮权限，点击订单管理中的「创建订单」验证下单主链路；RabbitMQ 控制台应出现 `order.created.queue` / `order.dlx.queue`，消息被消费后 `ord_message_log` 会有一条 `CONSUMED` 记录（`OrderRabbitConfig` 已配置 `Jackson2JsonMessageConverter`，以 JSON 收发 `OrderCreatedEvent`）。
+登录 `http://localhost:3100`（zhangsan / ceshi / lisi / wangwu，密码均为 admin123，admin 仅用于系统管理），可看到按「商品与营销」「订单与交易」「库存管理」「运维中心」分组的业务菜单。用 zhangsan 点击商品管理验证分页查询与 RBAC 按钮权限，用 ceshi 点击订单管理中的「创建订单」验证下单主链路；RabbitMQ 控制台应出现 `order.created.queue` / `order.dlx.queue`，消息被消费后 `ord_message_log` 会有一条 `CONSUMED` 记录（`OrderRabbitConfig` 已配置 `Jackson2JsonMessageConverter`，以 JSON 收发 `OrderCreatedEvent`）。
 
 ## 常见排障
 
