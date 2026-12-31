@@ -60,11 +60,14 @@ public class OrdProductController extends JeecgController<OrdProduct, IOrdProduc
     @PostMapping("/add")
     @RequiresPermissions("order:product:add")
     @AutoLog(value = "商品-新增", operateType = 2)
-    public Result<String> add(@RequestBody OrdProduct product) {
+    public Result<OrdProduct> add(@RequestBody OrdProduct product) {
         product.setStatus(1);
         product.setVersion(0);
+        if (product.getId() == null || product.getId().isBlank()) {
+            product.setId(java.util.UUID.randomUUID().toString().replace("-", ""));
+        }
         ordProductService.save(product);
-        return Result.OK("添加成功");
+        return Result.OK(product);
     }
 
     @Operation(summary = "编辑商品")

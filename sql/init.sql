@@ -3043,3 +3043,11 @@ INSERT IGNORE INTO `sys_role_index` (`id`, `role_code`, `url`, `component`, `is_
 ('home_admin', 'admin', '/system/user', 'system/user/index', 1, 0, '1', 'admin', NOW(), 'admin', NOW(), NULL, 'USER'),
 ('home_zhangsan', 'zhangsan', '/order/OrdProductList', 'order/OrdProductList', 1, 0, '1', 'admin', NOW(), 'admin', NOW(), NULL, 'USER'),
 ('home_wangwu', 'wangwu', '/order/OrdReconcileList', 'order/OrdReconcileList', 1, 0, '1', 'admin', NOW(), 'admin', NOW(), NULL, 'USER');
+-- 商品品类字典（商品管理品类下拉框）
+INSERT IGNORE INTO `sys_dict` (`id`, `dict_name`, `dict_code`, `description`, `del_flag`, `create_by`, `create_time`, `update_by`, `update_time`, `type`, `tenant_id`, `low_app_id`) VALUES ('2026123100000000001', '商品品类', 'product_category', '商品管理品类下拉选项', 0, 'admin', NOW(), NULL, NULL, 0, 0, NULL);
+INSERT IGNORE INTO `sys_dict_item` (`id`, `dict_id`, `item_text`, `item_value`, `item_color`, `description`, `sort_order`, `status`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES
+('2026123100000000011', '2026123100000000001', '数码', '数码', NULL, NULL, 1, 1, 'admin', NOW(), NULL, NULL),
+('2026123100000000012', '2026123100000000001', '日用', '日用', NULL, NULL, 2, 1, 'admin', NOW(), NULL, NULL),
+('2026123100000000013', '2026123100000000001', '营销', '营销', NULL, NULL, 3, 1, 'admin', NOW(), NULL, NULL),
+('2026123100000000014', '2026123100000000001', '服饰', '服饰', NULL, NULL, 4, 1, 'admin', NOW(), NULL, NULL),
+('2026123100000000015', '2026123100000000001', '食品', '食品', NULL, NULL, 5, 1, 'admin', NOW(), NULL, NULL);

@@ -30,7 +30,7 @@ public class OrdCouponController {
     @RequiresPermissions("order:coupon:list")
     public Result<List<OrdCoupon>> list() {
         return Result.OK(couponMapper.selectList(new LambdaQueryWrapper<OrdCoupon>()
-                .eq(OrdCoupon::getStatus, 1).orderByAsc(OrdCoupon::getMinAmount)));
+                .orderByAsc(OrdCoupon::getStatus).orderByAsc(OrdCoupon::getMinAmount)));
     }
 
     @Operation(summary = "我的优惠券")
@@ -70,8 +70,14 @@ public class OrdCouponController {
     @PutMapping("/status/{couponId}")
     @RequiresPermissions("order:coupon:edit")
     @AutoLog(value = "优惠券-上下架", operateType = 3)
-    public Result<String> changeStatus(@PathVariable String couponId, @RequestParam int status) {
-        couponService.changeStatus(couponId, status, currentUser());
+    public Result<String> changeStatus(@PathVariable String couponId,
+                                       @RequestParam(required = false) Integer status,
+                                       @RequestBody(required = false) Map<String, Object> body) {
+        Integer target = status;
+        if (target == null && body != null && body.get("status") != null) {
+            target = Integer.valueOf(String.valueOf(body.get("status")));
+        }
+        couponService.changeStatus(couponId, target == null ? -1 : target, currentUser());
         return Result.OK("状态已更新");
     }
     private String currentUser() {

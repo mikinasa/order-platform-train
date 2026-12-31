@@ -10,7 +10,7 @@
 | GET | `/order/product/queryById/{id}` | `order:product:detail` | 商品详情（Redis 缓存 + TTL 抖动 + 空值防穿透 + 互斥锁防击穿 + 命中率计数） |
 | GET | `/order/product/cache/stats`（后端保留，页面与角色权限已隐藏） | `order:product:cacheStats` | 返回 `hitCount` / `missCount` / `hitRate`，仅运维排查使用 |
 | POST | `/order/product/uploadImage`（multipart：`productId`、`file`） | `order:product:uploadImage` | 上传图片到 MinIO，更新 `ord_product.image_url` 并清理旧对象 |
-| POST | `/order/product/add` | `order:product:add` | 新增商品（支持 `warningStock` 低库存预警阈值） |
+| POST | `/order/product/add` | `order:product:add` | 新增商品（支持 `warningStock` 低库存预警阈值）；未传 `id` 时后端生成 UUID 并返回 `OrdProduct` 对象，供新增弹窗保存后立即上传 MinIO 图片 |
 | PUT | `/order/product/edit` | `order:product:edit` | 编辑商品，写后删除详情与库存缓存 |
 | DELETE | `/order/product/delete/{id}` | `order:product:delete` | 逻辑删除商品并清缓存 |
 
@@ -72,9 +72,10 @@
 | PUT | `/order/cart/edit` | `order:cart:edit` | 修改数量或勾选状态 |
 | DELETE | `/order/cart/delete/{id}` | `order:cart:delete` | 移除单个购物车项 |
 | DELETE | `/order/cart/clear` | `order:cart:delete` | 清空当前用户购物车 |
-| GET | `/order/coupon/list` | `order:coupon:list` | 可领取优惠券模板（`FIXED` / `PERCENT`） |
+| GET | `/order/coupon/list` | `order:coupon:list` | 全部优惠券模板（`FIXED` / `PERCENT`，含停用券，按状态与门槛排序；由前端按角色控制领取或上下架按钮） |
 | GET | `/order/coupon/my?status=UNUSED` | `order:coupon:list` | 我的优惠券（含编码、门槛、优惠额） |
-| POST | `/order/coupon/claim/{couponId}` | `order:coupon:claim` | 领取优惠券，`@RateLimit(coupon_claim, 20/60s)` |
+| POST | `/order/coupon/claim/{couponId}` | `order:coupon:claim` | 领取优惠券（仅启用券），`@RateLimit(coupon_claim, 20/60s)` |
+| PUT | `/order/coupon/status/{couponId}?status=0` 或 `?status=1` | `order:coupon:edit` | 启用/停用优惠券，兼容 query 参数与 JSON body，写 `ord_audit_log` |
 | GET | `/order/refund/list?pageNo=1&pageSize=10&orderNo=&status=` | `order:refund:list` | 售后退款单分页 |
 | POST | `/order/refund/apply` | `order:refund:apply` | 申请整单或部分商品退款，订单进入 `REFUNDING` |
 | POST | `/order/refund/audit` | `order:refund:audit` | 审核通过回滚库存与优惠券并置 `REFUNDED`，驳回恢复订单原状态 |

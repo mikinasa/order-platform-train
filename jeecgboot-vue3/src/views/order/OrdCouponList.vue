@@ -8,6 +8,10 @@
       <template #type="{ text }">
         <a-tag :color="text === 'FIXED' ? 'blue' : 'purple'">{{ text === 'FIXED' ? '满减' : '折扣' }}</a-tag>
       </template>
+      <template #discount="{ text, record }">
+        <span v-if="record.type === 'PERCENT'">{{ Number(record.discountRate || 0) * 10 }}折</span>
+        <span v-else>¥{{ Number(text || 0).toFixed(2) }}</span>
+      </template>
       <template #status="{ text }">
         <a-tag :color="text === 1 ? 'green' : 'default'">{{ text === 1 ? '启用' : '停用' }}</a-tag>
       </template>
@@ -16,7 +20,7 @@
       </template>
     </BasicTable>
     <a-modal v-model:open="visible" title="发布优惠券" destroyOnClose @ok="handleSubmit" :confirmLoading="submitting" :width="560">
-      <a-form :model="form" layout="vertical">
+      <a-form ref="formRef" :model="form" :rules="rules" layout="vertical">
         <a-form-item label="券编码"><a-input v-model:value="form.couponCode" placeholder="如 C50-10" /></a-form-item>
         <a-form-item label="券名称"><a-input v-model:value="form.name" placeholder="如 满200减50" /></a-form-item>
         <a-form-item label="类型">
@@ -25,12 +29,26 @@
             <a-select-option value="PERCENT">折扣（按比例）</a-select-option>
           </a-select>
         </a-form-item>
-        <a-form-item v-if="form.type === 'FIXED'" label="优惠金额"><a-input-number v-model:value="form.discountAmount" :min="0.01" :precision="2" class="w-full" /></a-form-item>
-        <a-form-item v-else label="折扣率（0~1）"><a-input-number v-model:value="form.discountRate" :min="0.01" :max="1" :step="0.01" :precision="2" class="w-full" /></a-form-item>
-        <a-form-item label="使用门槛"><a-input-number v-model:value="form.minAmount" :min="0" :precision="2" class="w-full" /></a-form-item>
-        <a-form-item label="封顶金额（折扣券）"><a-input-number v-model:value="form.maxDiscount" :min="0" :precision="2" class="w-full" /></a-form-item>
-        <a-form-item label="发放总量"><a-input-number v-model:value="form.totalCount" :min="1" :precision="0" class="w-full" /></a-form-item>
-        <a-form-item label="失效时间"><a-input v-model:value="form.endTime" placeholder="2027-12-31 23:59:59" /></a-form-item>
+        <a-form-item v-if="form.type === 'FIXED'" label="优惠金额" name="discountAmount">
+          <a-input-number v-model:value="form.discountAmount" :min="0.01" :precision="2" addon-after="元" class="w-full" />
+        </a-form-item>
+        <template v-else>
+          <a-form-item label="折扣率（0~1）" name="discountRate">
+            <a-input-number v-model:value="form.discountRate" :min="0.01" :max="1" :step="0.01" :precision="2" class="w-full" />
+          </a-form-item>
+          <a-form-item label="封顶金额" name="maxDiscount">
+            <a-input-number v-model:value="form.maxDiscount" :min="0" :precision="2" addon-after="元" class="w-full" />
+          </a-form-item>
+        </template>
+        <a-form-item label="使用门槛" name="minAmount">
+          <a-input-number v-model:value="form.minAmount" :min="0" :precision="2" addon-after="元" class="w-full" />
+        </a-form-item>
+        <a-form-item label="发放总量" name="totalCount">
+          <a-input-number v-model:value="form.totalCount" :min="1" :precision="0" class="w-full" />
+        </a-form-item>
+        <a-form-item label="失效时间" name="endTime">
+          <a-date-picker v-model:value="form.endTime" show-time format="YYYY-MM-DD HH:mm:ss" value-format="YYYY-MM-DD HH:mm:ss" placeholder="请选择失效时间" class="w-full" />
+        </a-form-item>
       </a-form>
     </a-modal>
   </div>
@@ -48,7 +66,7 @@
     { title: '券编码', dataIndex: 'couponCode', width: 140 },
     { title: '名称', dataIndex: 'name', width: 180 },
     { title: '类型', dataIndex: 'type', width: 90, slots: { customRender: 'type' } },
-    { title: '优惠', dataIndex: 'discountAmount', width: 110 },
+    { title: '优惠', dataIndex: 'discountAmount', width: 110, slots: { customRender: 'discount' } },
     { title: '门槛', dataIndex: 'minAmount', width: 110 },
     { title: '封顶', dataIndex: 'maxDiscount', width: 100 },
     { title: '已领/总量', dataIndex: 'usedCount', width: 110 },
@@ -59,7 +77,17 @@
   const [registerTable, { reload }] = tableContext;
   const visible = ref(false);
   const submitting = ref(false);
+  const formRef = ref();
   const form = reactive<any>({ couponCode: '', name: '', type: 'FIXED', discountAmount: 10, discountRate: 0.9, minAmount: 100, maxDiscount: null, totalCount: 100, endTime: '' });
+  const rules = computed(() => ({
+    couponCode: [{ required: true, message: '请输入券编码', trigger: 'blur' }],
+    name: [{ required: true, message: '请输入券名称', trigger: 'blur' }],
+    type: [{ required: true, message: '请选择类型', trigger: 'change' }],
+    ...(form.type === 'FIXED'
+      ? { discountAmount: [{ required: true, message: '请输入优惠金额', trigger: 'blur' }] }
+      : { discountRate: [{ required: true, message: '请输入折扣率', trigger: 'blur' }] }),
+    endTime: [{ required: true, message: '请选择失效时间', trigger: 'change' }],
+  }));
 
   async function loadMy() { myCoupons.value = (await getMyCoupons()) || []; }
   onMounted(loadMy);
@@ -71,10 +99,16 @@
   async function handleSubmit() {
     submitting.value = true;
     try {
+      await formRef.value?.validate();
       const payload: any = { ...form };
       if (payload.endTime) payload.endTime = new Date(String(payload.endTime).replace(' ', 'T')).toISOString();
       else delete payload.endTime;
-      if (payload.type === 'FIXED') delete payload.discountRate; else delete payload.discountAmount;
+      if (payload.type === 'FIXED') {
+        delete payload.discountRate;
+        delete payload.maxDiscount;
+      } else {
+        delete payload.discountAmount;
+      }
       await publishCoupon(payload);
       createMessage.success('优惠券发布成功');
       visible.value = false;
@@ -83,24 +117,25 @@
   }
   function getActions(record: any) {
     const claimed = claimedCouponIds.value.has(record.id);
+    const enabled = record.status === 1;
     return [
       {
-        label: claimed ? '已领取' : '领取',
-        disabled: claimed,
+        label: !enabled ? '已停用' : claimed ? '已领取' : '领取',
+        disabled: !enabled || claimed,
         auth: 'order:coupon:claim',
         onClick: async () => {
-          if (claimed) return;
+          if (!enabled || claimed) return;
           await claimCoupon(record.id);
           createMessage.success('领取成功');
           await Promise.all([loadMy(), reload()]);
         },
       },
       {
-        label: record.status === 1 ? '停用' : '启用',
-        color: record.status === 1 ? 'warning' : 'success',
+        label: enabled ? '停用' : '启用',
+        color: enabled ? 'warning' : 'success',
         auth: 'order:coupon:edit',
         onClick: async () => {
-          await changeCouponStatus(record.id, record.status === 1 ? 0 : 1);
+          await changeCouponStatus(record.id, enabled ? 0 : 1);
           createMessage.success('状态已更新');
           await reload();
         },
