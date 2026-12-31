@@ -5,7 +5,9 @@ REM 注意顺序：System 启动后会将网关路由写入 Redis，最后启动
 set "JAVA=%JAVA_HOME%\bin\java.exe"
 if not exist "%JAVA%" set "JAVA=C:\Program Files\Java\jdk-17\bin\java.exe"
 if not defined MYSQL_PASSWORD set "MYSQL_PASSWORD=etoak"
-set "JVM_ARGS=-Dfile.encoding=UTF-8 -Dspring.profiles.active=dev -DMYSQL_PASSWORD=%MYSQL_PASSWORD%"
+set "JAVA_TMP=%~dp0..\_runtime\tmp"
+if not exist "%JAVA_TMP%" mkdir "%JAVA_TMP%"
+set "JVM_ARGS=-Dfile.encoding=UTF-8 -Djava.io.tmpdir=%JAVA_TMP% -Dspring.profiles.active=dev -DMYSQL_PASSWORD=%MYSQL_PASSWORD%"
 set "CLOUD=%~dp0..\jeecg-boot\jeecg-server-cloud"
 
 echo [1/3] 启动 jeecg-system (7001) ...
