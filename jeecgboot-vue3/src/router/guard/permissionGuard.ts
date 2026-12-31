@@ -43,7 +43,8 @@ export function createPermissionGuard(router: Router) {
       from.path === ROOT_PATH &&
       to.path === PageEnum.BASE_HOME &&
       userStore.getUserInfo.homePath &&
-      userStore.getUserInfo.homePath !== PageEnum.BASE_HOME
+      userStore.getUserInfo.homePath !== PageEnum.BASE_HOME &&
+      !/^\/dashboard(\/|$)/.test(userStore.getUserInfo.homePath)
     ) {
       homePathJumpCount++;
       return userStore.getUserInfo.homePath;

@@ -8,7 +8,7 @@
 | --- | --- | --- | --- |
 | GET | `/order/product/list?pageNo=1&pageSize=10&name=` | `order:product:list` | 商品分页查询 |
 | GET | `/order/product/queryById/{id}` | `order:product:detail` | 商品详情（Redis 缓存 + TTL 抖动 + 空值防穿透 + 互斥锁防击穿 + 命中率计数） |
-| GET | `/order/product/cache/stats` | `order:product:cacheStats` | 返回 `hitCount` / `missCount` / `hitRate` |
+| GET | `/order/product/cache/stats`（后端保留，页面与角色权限已隐藏） | `order:product:cacheStats` | 返回 `hitCount` / `missCount` / `hitRate`，仅运维排查使用 |
 | POST | `/order/product/uploadImage`（multipart：`productId`、`file`） | `order:product:uploadImage` | 上传图片到 MinIO，更新 `ord_product.image_url` 并清理旧对象 |
 | POST | `/order/product/add` | `order:product:add` | 新增商品（支持 `warningStock` 低库存预警阈值） |
 | PUT | `/order/product/edit` | `order:product:edit` | 编辑商品，写后删除详情与库存缓存 |

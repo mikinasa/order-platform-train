@@ -137,5 +137,5 @@ pnpm dev
 - **Nacos 配置中文解析报 `MalformedInputException`**：JVM 默认 GBK 导致，Nacos 与微服务启动参数都加上 `-Dfile.encoding=UTF-8`，并删除 `C:\Users\<用户>\nacos\config` 下的旧缓存快照后重启。
 - **网关 `/sys/login` 返回 404 但直连 7001 正常**：网关启动时 System 尚未把路由写入 Redis，重启 Gateway 即可。
 - **Nacos 报 `jeecg-boot-nacos:8848` 连接失败**：根 `pom.xml` 默认 `config.server-addr` 已改为 `127.0.0.1:8848`，改过 pom 后需重新 package。
-- **接口 403 无权限**：在「系统管理 → 角色授权」中为角色勾选「实训业务」菜单与按钮权限（admin 账号默认全权限）。
+- **接口 403 无权限**：在「系统管理 → 角色管理」中为业务角色勾选「商品与营销」「订单与交易」「库存管理」「运维中心」下的菜单与按钮权限（`admin` 仅系统管理，不参与业务）。
 - **3306 被占用**：直接使用本机已有 MySQL，不要重复安装，只导入 `sql/init.sql`。

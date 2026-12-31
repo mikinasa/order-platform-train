@@ -29,10 +29,10 @@
 
 ### 1.2 五个测试账号（密码全部为 `admin123`）
 
-| 账号 | 姓名 / 角色 | 左侧「实训业务」可见菜单 | 能做什么 / 不能做什么 |
+| 账号 | 姓名 / 角色 | 左侧业务菜单（按业务域分组） | 能做什么 / 不能做什么 |
 | --- | --- | --- | --- |
 | `admin` | 管理员 / **纯系统管理** | 无（只有「系统管理 > 用户管理、角色管理」） | 只负责建用户、配角色、分配权限；`user_identity=1`，**不持有任何 `order:` 权限**，不能看订单、不能下单、不能审批、不能发布；xxl-job 控制台仍用 `admin / admin123` |
-| `zhangsan` | 张三 / **商品与营销运营** | 商品管理、优惠券 | 新增/编辑/删除商品、MinIO 上传图片、刷新缓存统计；**发布优惠券、启用/停用优惠券**；可看商品详情。不能下单、领券、发货、审批、看审计 |
+| `zhangsan` | 张三 / **商品与营销运营** | 商品管理、优惠券 | 新增/编辑/删除商品、MinIO 上传图片；**发布优惠券、启用/停用优惠券**；可看商品详情。不能下单、领券、发货、审批、看审计 |
 | `ceshi` | 测试用户 / **商城客户** | 订单管理、收货地址、购物车、优惠券、售后退款 | 维护地址与购物车、领券、普通下单/抢购/购物车批量下单、模拟支付/取消/导出/状态轨迹、申请退款；商品只有「选品只读」权限（`order:product:list/detail`，不显示商品管理菜单）；**不能发布/停用优惠券，不能发货/完成/审批/看库存流水与审计** |
 | `lisi` | 李四 / **履约与售后** | 订单管理、库存流水、售后退款 | 订单发货/完成、导出与轨迹、库存流水核对；**售后退款待办审批（客服初审 `service_review` + 主管审批 `manager_review`）与直审**；不能下单、领券、发券、看对账/消息运维/业务审计 |
 | `wangwu` | 王五 / **运维与审计** | 对账记录、消息运维、售后退款、业务审计 | 对账记录、消息运维与单条重投、死信/待发重投、库存流水只读（隐藏菜单）、**财务审批 `finance_review`**、业务审计与脱敏核查；不能下单、发货、发券 |
@@ -42,7 +42,7 @@
 
 ```text
 阶段 0  admin    登录与系统管理基线：只有用户管理/角色管理，无业务菜单
-阶段 1  zhangsan 商品主数据 + MinIO 图片 + 缓存统计 + 发布优惠券模板
+阶段 1  zhangsan 商品主数据 + MinIO 图片 + 发布优惠券模板
         ceshi    切账号验证 RBAC：无商品管理菜单、无发布/停用按钮；订单/地址/购物车/优惠券/退款菜单出现
 阶段 2  ceshi    收货地址 / 领取优惠券 / 加入购物车
 阶段 3  ceshi    普通下单 → 模拟支付 → 取消 / 轨迹 / CSV / 站内信
@@ -70,7 +70,7 @@
 
 1. 打开 `http://localhost:3100`，输入 `admin / admin123` + 图形验证码，点击登录。
 2. 观察登录页：项目主题「订单履约与抢购平台」、项目 Logo，无手机登录/二维码登录/注册入口，无部门选择框。
-3. 进入后默认首页为 `/system/user`（用户管理）；左侧只有「系统管理（用户管理、角色管理）」，**没有「实训业务」**；主页/系统监控/消息中心/工作台/部门管理等无效平台入口均已隐藏，右上角用户下拉仅保留「密码修改」「退出系统」。
+3. 进入后默认首页为 `/system/user`（用户管理）；左侧只有「系统管理（用户管理、角色管理）」，**没有任何业务域菜单**；主页/系统监控/消息中心/工作台/部门管理等无效平台入口均已隐藏，右上角用户下拉仅保留「密码修改」「退出系统」。
 4. 点「角色管理」可看到 4 个业务角色：商品与营销运营、商城客户、履约与售后、运维与审计；点「用户管理」可看到 `zhangsan / ceshi / lisi / wangwu` 四个业务账号。
 5. 可直接用接口验证管理员边界：`GET /order/order/list` 返回 `510 无权限`，证明管理员不再越权参与实训业务。
 
@@ -82,17 +82,16 @@
 
 **1.1 用 `zhangsan / admin123` 登录**（退出 admin 或新开无痕窗口）：
 
-1. 默认首页为 `/order/OrdProductList`（商品管理），左侧「实训业务」只有「商品管理」「优惠券」两项。
+1. 默认首页为 `/order/OrdProductList`（商品管理），左侧「商品与营销」下只有「商品管理」「优惠券」两项。
 2. 进入「商品管理」，点「新增商品」：填 SKU `SKU-TEST-01`、名称 `测试商品-实训`、类目 `数码`、单价 `128`、库存 `20`、预警阈值 `5`、状态上架，保存。
 3. 在该行点「上传图片」：选一张本地 `image/*` 且小于 5MB 的图片；成功后列表「图片」列出现缩略图。
    - 打开 MinIO 控制台 `http://localhost:9001` → 桶 `order-product` → `product/` 下能看到 `{productId}/{uuid}.{ext}` 对象，说明图片真的进了对象存储。
-4. 点「刷新缓存统计」：命中/未命中次数随查询变化，命中率上升（Redis 详情缓存生效）。
 5. 点「编辑」改单价为 `138`、库存 `25`，再点「删除」删除测试商品；观察 MinIO 中对应图片对象被同步清理。
 6. 进入「优惠券」：这里**没有「领取」按钮**，只有「发布优惠券」和「启用/停用」按钮。发布一张测试券：券编码 `DEMO-50-10`、名称「实训满50减10」、类型 `FIXED`、优惠金额 `10`、门槛 `50`、总量 `100`、启用。之后可对任意模板点「停用」「启用」验证上下架。
 
 **1.2 切换账号：`ceshi / admin123`**：
 
-1. 默认首页为 `/order/OrdOrderList`（订单管理）；左侧「实训业务」出现订单管理、收货地址、购物车、优惠券、售后退款，**看不到商品管理、库存流水、对账记录、消息运维、业务审计**。
+1. 默认首页为 `/order/OrdOrderList`（订单管理）；左侧「商品与营销」下有优惠券，「订单与交易」下有订单管理、收货地址、购物车、售后退款，**看不到商品管理、库存流水、对账记录、消息运维、业务审计**。
 2. 进入「优惠券」：可见 `zhangsan` 刚发布的 `DEMO-50-10`，但**没有「发布优惠券」「启用/停用」按钮**，只有「领取」按钮；按钮级权限（`v-auth` + `@RequiresPermissions`）生效。
 3. 创建订单弹窗的选品列表仍可读取商品（只读 `order:product:list/detail` 权限），但商品管理菜单和写操作均不可见。
 
@@ -231,9 +230,9 @@
 | 核验点 | 位置 / 表 | 正确表现 |
 | --- | --- | --- |
 | 角色分工 | `sys_user_role` / `sys_role_permission` | `admin` 仅系统管理（零 `order:` 权限）；`zhangsan` 商品与营销运营；`ceshi` 商城客户；`lisi` 履约与售后；`wangwu` 运维与审计 |
-| 菜单与页签 | `sys_permission` | 一级「实训业务」`component='layouts/RouteView'`；无「工作台」；优惠券图标 `ant-design:gift-outlined` |
+| 菜单与页签 | `sys_permission` | 一级业务域「商品与营销」「订单与交易」「库存管理」「运维中心」`component='layouts/RouteView'`；无「实训业务」「工作台」；优惠券图标 `ant-design:gift-outlined` |
 | 商品图片 | `ord_product.image_url` + MinIO `order-product` 桶 | 上传后 URL 可匿名 GET，替换/删除商品时旧对象被清理 |
-| 缓存统计 | Redis `ord:cache:hit` / `ord:cache:miss` | 多次查询详情后命中率上升；写操作后 `ord:product:detail:{id}` 被删除 |
+| 商品详情缓存 | Redis `ord:product:detail:{id}` / `ord:cache:hit` / `ord:cache:miss` | 写操作后 `ord:product:detail:{id}` 被删除；页面不展示缓存统计入口，计数仅后端留存 |
 | 下单与库存 | `ord_order` / `ord_order_item` / `ord_stock_log` | 客户下单 `user_id=ceshi`；每次扣减/回滚各一条流水，`before_stock`/`after_stock` 连续 |
 | 消息状态 | `ord_message_log` | `PENDING → SENT → CONSUMED`，`payload` 保留事件 JSON，`retry_count` 记录重试 |
 | 批量下单金额 | `ord_order` | `100001×2 + 100002×1 + C100-20`：`697 - 20 = 677` |
@@ -265,7 +264,7 @@ SELECT biz_type, biz_no, operator, detail, trace_id FROM ord_audit_log ORDER BY 
 | 新接口全部返回 `510 无权限` | 新增权限入库后 Redis Shiro 授权缓存未失效 | `redis-cli DEL "shiro:cache:org.jeecg.config.shiro.ShiroRealm.authorizationCache:<userId>"` 后重新登录 |
 | 网关 `/sys/**` 或 `/order/**` 返回 404 | Gateway 先于 System 启动，Redis 路由缓存为空 | 先启动 System(7001)，再重启 Gateway(9999) |
 | 验证码收不到 / 登录失败 | 验证码 60 秒过期，或中文 Windows 未设 UTF-8 | 刷新验证码重新登录；JVM 启动统一加 `-Dfile.encoding=UTF-8` |
-| 点击业务菜单跳成独立白页、无页签 | 一级菜单 `order_root.component` 为空 | 确认 `sys_permission` 中 `order_root.component='layouts/RouteView'`（已在 `sql/init.sql`、`sql/order-permissions.sql` 修复） |
+| 点击业务菜单跳成独立白页、无页签 | 一级业务域菜单 `component` 为空 | 确认 `sys_permission` 中 `biz_product_root` / `biz_trade_root` / `biz_stock_root` / `biz_ops_root` 的 `component='layouts/RouteView'`（已在 `sql/init.sql`、`sql/order-permissions.sql` 修复） |
 | 菜单图标变灰点 | 图标名不在 Ant Design 图标集 | 换用 `src/components/Icon/data/icons.data.ts` 中存在的图标，如 `ant-design:gift-outlined` |
 | 领券/下单返回 `429` | Redis Lua 限流生效（领券 20/60s、下单 60/60s） | 等待 1 分钟，或切换 `wangwu` 进入「业务审计」查看 `RATE_LIMIT_REJECT` |
 | 退款审批提示「无权审批该任务」 | 非任务 `assignee` 操作；已移除 `admin` 代审后门 | 按节点切到 `assignee` 对应账号：初审/主管审批用 `lisi`，财务审批用 `wangwu` |

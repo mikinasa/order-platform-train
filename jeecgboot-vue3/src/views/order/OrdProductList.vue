@@ -1,14 +1,9 @@
 <template>
   <div class="p-4">
-    <a-alert v-if="cacheStats" type="info" show-icon class="mb-3"
-      :message="`Redis 商品详情缓存：命中 ${cacheStats.hitCount} 次 / 未命中 ${cacheStats.missCount} 次 / 命中率 ${cacheStats.hitRate}%`" />
     <BasicTable @register="registerTable">
       <template #tableTitle>
         <a-button type="primary" preIcon="ant-design:plus-outlined" v-auth="'order:product:add'" @click="handleAdd">
           新增商品
-        </a-button>
-        <a-button class="ml-2" preIcon="ant-design:reload-outlined" v-auth="'order:product:cacheStats'" @click="loadCacheStats">
-          刷新缓存统计
         </a-button>
       </template>
       <template #image="{ text }">
@@ -66,7 +61,7 @@
 </template>
 
 <script lang="ts" name="order-OrdProductList" setup>
-  import { onMounted, reactive, ref } from 'vue';
+  import { reactive, ref } from 'vue';
   import { BasicTable, TableAction, type BasicColumn, type FormSchema } from '/@/components/Table';
   import { useListPage } from '/@/hooks/system/useListPage';
   import { useMessage } from '/@/hooks/web/useMessage';
@@ -74,7 +69,6 @@
     addProduct,
     deleteProduct,
     editProduct,
-    getProductCacheStats,
     getProductList,
     uploadProductImage,
     type OrdProduct,
@@ -120,12 +114,6 @@
     },
   });
   const [registerTable, { reload }] = tableContext;
-
-  const cacheStats = ref<{ hitCount: number; missCount: number; hitRate: number } | null>(null);
-  async function loadCacheStats() {
-    try { cacheStats.value = await getProductCacheStats(); } catch { cacheStats.value = null; }
-  }
-  onMounted(loadCacheStats);
 
   const modalVisible = ref(false);
   const modalTitle = ref('新增商品');

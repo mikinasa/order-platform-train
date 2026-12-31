@@ -13,17 +13,7 @@ const dashboard: AppRouteModule = {
     icon: 'ion:grid-outline',
     title: t('routes.dashboard.dashboard'),
   },
-  children: [
-    {
-      path: 'analysis',
-      name: 'Analysis',
-      component: () => import('/@/views/dashboard/Analysis/index.vue'),
-      meta: {
-        // affix: true,
-        title: t('routes.dashboard.analysis'),
-      },
-    },
-  ],
+  children: [],
 };
 
 export default dashboard;

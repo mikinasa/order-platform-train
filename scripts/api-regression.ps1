@@ -56,8 +56,9 @@ Assert-Ok 'consumed outbox messages' $msgs
 $detail1 = Api-Call -Token $pm -Path ('/order/product/queryById/' + $productId)
 $detail2 = Api-Call -Token $pm -Path ('/order/product/queryById/' + $productId)
 Assert-Ok 'product detail cached' $detail2
-$stats = Api-Call -Token $pm -Path '/order/product/cache/stats'
-Assert-Ok 'cache hit stats' $stats
+$cacheKey = 'ord:product:detail:' + $productId
+$cached = & $Global:REDIS_CLI -h 127.0.0.1 -p 6379 EXISTS $cacheKey
+if ("$cached" -eq '1') { Write-Output '[PASS] product detail cached in Redis'; $pass++ } else { Write-Output '[FAIL] product detail cache key missing'; $fail++ }
 $csv = Api-Call -Token $cus -Path '/order/order/export?limit=10'
 if ($csv.Raw -match 'orderNo' -and $csv.Raw -match $orderNo) { Write-Output '[PASS] CSV export contains order'; $pass++ } else { Write-Output '[FAIL] CSV export missing order'; $fail++ }
 

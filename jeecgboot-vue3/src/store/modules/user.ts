@@ -285,6 +285,10 @@ export const useUserStore = defineStore('app-user', {
       }
       const { userInfo, sysAllDictItems, dictVersion, enableStrongPwd } = await getUserInfo();
       if (userInfo) {
+        // 工作台/仪表盘模板页已隐藏，兼容旧缓存与后端默认首页常量，避免登录后跳到 404
+        if (userInfo.homePath && /^\/dashboard(\/|$)/.test(userInfo.homePath)) {
+          userInfo.homePath = PageEnum.BASE_HOME;
+        }
         const { roles = [] } = userInfo;
         if (isArray(roles)) {
           const roleList = roles.map((item) => item.value) as RoleEnum[];

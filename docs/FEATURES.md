@@ -44,7 +44,7 @@
 | 业务域 | 已实现功能 | 核心后端类 | 前端页面 | 关键表 | 中间件 |
 | --- | --- | --- | --- | --- | --- |
 | 商品管理 | 分页/新增/编辑/逻辑删除、低库存阈值、MinIO 图片上传与旧对象清理 | `OrdProductController`、`OrdProductServiceImpl`、`MinioService` | `OrdProductList.vue` | `ord_product` | MinIO、Redis |
-| 商品缓存 | 详情缓存、TTL 抖动、空值防穿透、互斥锁防击穿、写后删缓存、命中率统计 | `OrdProductServiceImpl.getDetailCached` / `getCacheStats` | 商品页缓存统计 | `ord_product` | Redis |
+| 商品缓存 | 详情缓存、TTL 抖动、空值防穿透、互斥锁防击穿、写后删缓存、命中率计数（后端留存） | `OrdProductServiceImpl.getDetailCached` / `getCacheStats` | 页面不展示统计入口 | `ord_product` | Redis |
 | 库存与流水 | 条件扣减/回滚、每次变更记借贷流水 | `OrdProductServiceImpl`、`StockLogRecorder` | `OrdStockLogList.vue` | `ord_product`、`ord_stock_log` | MySQL、Redis |
 | 订单创建 | 单 SKU 下单、`requestId` 幂等、本地消息表、事务后发 MQ | `OrdOrderController.create`、`OrdOrderServiceImpl.createOrder` | `OrdOrderList.vue` | `ord_order`、`ord_order_item`、`ord_message_log`、`ord_audit_log` | MySQL、Redis、RabbitMQ |
 | 抢购下单 | Redis + Lua 原子预扣 + MySQL 条件更新落库 + 失败补偿 | `OrdOrderServiceImpl.flashOrder` | 订单页抢购按钮 | 同上 | Redis Lua、MySQL |
@@ -70,7 +70,7 @@
 
 `OrdProductServiceImpl.getDetailCached(id)`：
 
-1. **命中率统计**：每次读取用 `INCR ord:cache:hit` / `ord:cache:miss` 计数，`/order/product/cache/stats` 返回 `hitCount / missCount / hitRate`。
+1. **命中率统计（后端留存、页面隐藏）**：每次读取用 `INCR ord:cache:hit` / `ord:cache:miss` 计数，后端 `/order/product/cache/stats` 仍可返回 `hitCount / missCount / hitRate`，但前端入口与角色权限 `order:product:cacheStats` 已隐藏，不作为实训考核点。
 2. **空值防穿透**：数据库查不到时写 `"__NULL__"`，TTL 30 秒；命中空值直接返回 `null`。
 3. **互斥锁防击穿**：未命中时用 `SETNX ord:product:lock:{id} 1 EX 3` 抢锁；抢到锁后二次查缓存再回源，未抢到锁的线程休眠 50ms 递归重试。
 4. **TTL 随机抖动防雪崩**：正常商品 TTL 为 `300 + random(60)` 秒，避免批量同时过期。
@@ -218,10 +218,10 @@ return c
 
 ### 4.15 教学业务角色与权限矩阵（extend）
 
-| 账号 / 角色 | 实训业务菜单 | 关键权限与职责 |
+| 账号 / 角色 | 业务域菜单（商品与营销 / 订单与交易 / 库存管理 / 运维中心） | 关键权限与职责 |
 | --- | --- | --- |
 | `admin` / 管理员 | 无（仅用户管理、角色管理） | `user_identity=1`，零 `order:` 权限，纯系统管理；xxl-job 调度控制台仍用 `admin/admin123` |
-| `zhangsan` / 商品与营销运营 | 商品管理、优惠券 | 商品增删改、MinIO 图片、缓存统计、优惠券发布与上下架（`order:coupon:add/edit`） |
+| `zhangsan` / 商品与营销运营 | 商品管理、优惠券 | 商品增删改、MinIO 图片、优惠券发布与上下架（`order:coupon:add/edit`） |
 | `ceshi` / 商城客户 | 订单管理、收货地址、购物车、优惠券、售后退款 | 地址/购物车/领券/下单/抢购/批量下单/支付/取消/导出/轨迹/申请退款；商品只读选品但不显示商品管理菜单 |
 | `lisi` / 履约与售后 | 订单管理、库存流水、售后退款 | 发货/完成、库存流水、退款初审与主管审批（`service_review`/`manager_review`）、直审（`order:refund:audit`） |
 | `wangwu` / 运维与审计 | 对账记录、消息运维、售后退款、业务审计 | 对账、消息重投与死信重投、库存流水只读（隐藏菜单）、财务审批（`finance_review`）、业务审计 |

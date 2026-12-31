@@ -21,8 +21,8 @@
 
 ## Day 2 · 迭代一：商品缓存、命中率与并发预扣库存
 
-- 需求：给商品详情加 Redis 缓存（TTL 随机抖动、空值防穿透、互斥锁防击穿、写后删缓存）与命中率指标；抢购场景用 Redis + Lua 原子预扣库存，失败补偿回滚
-- 实现：`OrdProductServiceImpl.getDetailCached` / `getCacheStats` / `tryPreDeductRedis` / `compensateRedisStock`，`OrdOrderServiceImpl.flashOrder`，接口 `GET /order/product/cache/stats`、`POST /order/order/flash`
+- 需求：给商品详情加 Redis 缓存（TTL 随机抖动、空值防穿透、互斥锁防击穿、写后删缓存）与命中率计数（后端留存、页面隐藏）；抢购场景用 Redis + Lua 原子预扣库存，失败补偿回滚
+- 实现：`OrdProductServiceImpl.getDetailCached` / `getCacheStats` / `tryPreDeductRedis` / `compensateRedisStock`，`OrdOrderServiceImpl.flashOrder`，接口 `POST /order/order/flash`（`GET /order/product/cache/stats` 仅后端保留）
 - 质量：单测覆盖缓存穿透、击穿、写后删缓存、Lua 返回 -1/-2
 - **验收**：压测 50 并发抢购同一 SKU，库存不为负、`ord_stock_log` 借贷平衡；给出优化前后 QPS / 平均 RT
 
@@ -61,7 +61,7 @@
 
 - 需求：统一业务错误码与异常响应体（带 traceId）、`@Valid` 参数校验，把核心链路固化为可重复执行的回归脚本
 - 实现：`OrderExceptionAdvice` + `CreateOrderRequest` 校验注解 + `scripts/api-regression.ps1`
-- **验收**：一条命令跑完登录、下单、幂等、支付、发货、完成、轨迹、流水、消息、缓存统计、CSV 导出、抢购取消，全部 PASS 并输出 traceId 清单
+- **验收**：一条命令跑完登录、下单、幂等、支付、发货、完成、轨迹、流水、消息、缓存键校验、CSV 导出、抢购取消，全部 PASS 并输出 traceId 清单
 
 ## Day 9 · 迭代八：性能基线与容量评估
 

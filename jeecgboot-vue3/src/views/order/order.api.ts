@@ -15,7 +15,6 @@ enum Api {
   productAdd = '/order/product/add',
   productEdit = '/order/product/edit',
   productDelete = '/order/product/delete',
-  productCacheStats = '/order/product/cache/stats',
   productUploadImage = '/order/product/uploadImage',
   orderList = '/order/order/list',
   orderQueryById = '/order/order/queryById',
@@ -112,7 +111,6 @@ export const queryProductById = (id: string) => orderGet({ url: `${Api.productQu
 export const addProduct = (params: OrdProduct) => orderPost({ url: Api.productAdd, params });
 export const editProduct = (params: OrdProduct) => orderPut({ url: Api.productEdit, params });
 export const deleteProduct = (id: string) => orderDelete({ url: `${Api.productDelete}/${id}` });
-export const getProductCacheStats = () => orderGet({ url: Api.productCacheStats });
 export const uploadProductImage = (productId: string, file: File) =>
   defHttp.uploadFile<string>({ url: Api.productUploadImage }, { file, filename: file.name, data: { productId } });
 
